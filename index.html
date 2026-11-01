@@ -42,6 +42,22 @@
     width:52px; height:52px; border-radius:50%; object-fit:cover;
     border:3px solid #fff; box-shadow:0 3px 0 #eab6cd; align-self:center;
   }
+  /* 暂停按钮 */
+  .pause-btn {
+    width:52px; height:52px; border:none; border-radius:50%;
+    background:#fff; box-shadow:0 3px 0 #eab6cd;
+    font-size:20px; color:#c0698f; cursor:pointer; align-self:center;
+    display:flex; align-items:center; justify-content:center;
+    transition:transform .08s;
+  }
+  .pause-btn:active { transform:translateY(2px); }
+  .menu-btn {
+    font-size:15px; font-weight:700; letter-spacing:2px; color:#5a2b43;
+    background:#fff; border:none; border-radius:999px; padding:10px 34px; cursor:pointer;
+    box-shadow:0 4px 0 #eab6cd; transition:transform .08s;
+  }
+  .menu-btn:active { transform:translateY(3px); box-shadow:0 1px 0 #eab6cd; }
+  .menu-col { display:flex; flex-direction:column; gap:10px; align-items:center; }
   /* ---------- Grid ---------- */
   .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
   .hole {
@@ -50,25 +66,33 @@
     background:linear-gradient(180deg,#bfe8ff 0%,#d8f4e2 58%,#8ed99a 58%,#6cc178 100%);
     box-shadow:inset 0 -6px 0 rgba(0,0,0,.08), 0 3px 0 #57a862;
   }
-  .hole .dirt {
-    position:absolute; left:50%; bottom:6%; width:68%; height:24%;
+  /* 坑口三层遮挡：暗坑(后) → 人物(中) → 草皮前沿(前) */
+  .hole .pit {
+    position:absolute; left:50%; bottom:7%; width:72%; height:26%;
     transform:translateX(-50%);
-    background:radial-gradient(ellipse at 50% 42%, #5a3a26 0 58%, transparent 60%),
-               radial-gradient(ellipse at 50% 75%, #6b452e 0 70%, transparent 72%);
-    border-radius:50%; z-index:2;
+    background:radial-gradient(ellipse at 50% 30%, #241409 0 55%, #3d2413 78%, transparent 80%);
+    border-radius:50%; z-index:0;
+  }
+  .hole .lip {
+    position:absolute; left:-4%; bottom:-6%; width:108%; height:24%;
+    background:linear-gradient(180deg, #7ccb86 0%, #6cc178 45%, #57a862 100%);
+    border-radius:48% 48% 0 0 / 88% 88% 0 0;
+    box-shadow:0 -2px 0 rgba(255,255,255,.25);
+    z-index:3;
   }
   .mole-wrap {
-    position:absolute; left:50%; bottom:12%; width:82%;
-    transform:translateX(-50%) translateY(108%);
+    position:absolute; left:50%; bottom:14%; width:82%;
+    transform:translateX(-50%) translateY(112%);
     transition:transform .14s cubic-bezier(.34,1.45,.5,1);
     pointer-events:none; z-index:1;
   }
-  .hole.up .mole-wrap { transform:translateX(-50%) translateY(16%); }
+  .hole.up .mole-wrap { transform:translateX(-50%) translateY(22%); }
   .mole-wrap video {
     width:100%; display:block; object-fit:contain;
     transform-origin:50% 100%;
+    visibility:hidden;   /* 缩回坑里时彻底隐藏，防残帧闪现 */
   }
-  .hole.up .mole-wrap video.peek { animation:wobble 1.1s ease-in-out infinite; }
+  .hole.up .mole-wrap video.peek { visibility:visible; animation:wobble 1.1s ease-in-out infinite; }
   @keyframes wobble {
     0%,100% { transform:rotate(-2.2deg); }
     50% { transform:rotate(2.2deg) translateY(-1.5%); }
@@ -151,6 +175,7 @@
     <div class="cell"><div class="label">得分</div><div class="val" id="score">0</div></div>
     <div class="cell"><div class="label">连击</div><div class="val" id="combo">-</div></div>
     <div class="cell"><div class="label">最高分</div><div class="val" id="best">0</div></div>
+    <button class="pause-btn" id="pauseBtn" title="暂停 (Esc)">⏸</button>
   </div>
   <div class="grid" id="grid"></div>
   <img class="charge-deco" src="assets/charge.gif" alt="充电中">
@@ -162,6 +187,15 @@
       <span>🐹 敲小人 +10</span><span>⭐ 金色 +50</span><span>💀 黑影 -30</span><span>🔥 连击加成</span>
     </div>
     <button class="btn" id="startBtn">开 始</button>
+  </div>
+
+  <div class="overlay hidden" id="pauseOverlay">
+    <h1>⏸ 暂停中</h1>
+    <div class="menu-col">
+      <button class="btn" id="resumeBtn">继 续</button>
+      <button class="menu-btn" id="restartBtn">重新开始</button>
+      <button class="menu-btn" id="menuBtn">回主菜单</button>
+    </div>
   </div>
 
   <div class="overlay hidden" id="endOverlay">
@@ -196,6 +230,7 @@ const grid = document.getElementById("grid");
 const timeEl = document.getElementById("time"), scoreEl = document.getElementById("score");
 const comboEl = document.getElementById("combo"), bestEl = document.getElementById("best");
 const startOverlay = document.getElementById("startOverlay"), endOverlay = document.getElementById("endOverlay");
+const pauseOverlay = document.getElementById("pauseOverlay");
 const finalScoreEl = document.getElementById("finalScore"), endSub = document.getElementById("endSub");
 const endTitle = document.getElementById("endTitle"), endArt = document.getElementById("endArt");
 const hammer = document.getElementById("hammer"), flash = document.getElementById("flash");
@@ -211,9 +246,10 @@ for (let i = 0; i < HOLES; i++) {
   const hole = document.createElement("div");
   hole.className = "hole";
   hole.innerHTML = `
+    <div class="pit"></div>
     <div class="mole-wrap"><video class="peek" muted playsinline loop preload="auto"></video></div>
     <video class="hurt" muted playsinline preload="auto" src="${SRC.hurt}"></video>
-    <div class="dirt"></div>`;
+    <div class="lip"></div>`;
   hole.addEventListener("pointerdown", e => onHit(i, e));
   grid.appendChild(hole);
   holeStates.push({ el: hole, peek: hole.querySelector(".peek"), hurt: hole.querySelector(".hurt"),
@@ -246,6 +282,7 @@ function startGame() {
   updateHUD(); timeEl.textContent = timeLeft; timeEl.classList.remove("warn");
   startOverlay.classList.add("hidden");
   endOverlay.classList.add("hidden");
+  pauseOverlay.classList.add("hidden");
   holeStates.forEach(resetHole);
   running = true;
   try { ac().resume(); } catch (e) {}
@@ -254,8 +291,10 @@ function startGame() {
 }
 function endGame() {
   running = false;
+  paused = false;
   clearInterval(tickTimer); clearTimeout(spawner);
   holeStates.forEach(resetHole);
+  pauseOverlay.classList.add("hidden");
   sndEnd();
   const isRecord = score > best && score > 0;
   if (score > best) { best = score; localStorage.setItem("monyami_best", best); }
@@ -273,6 +312,37 @@ function tick() {
   timeEl.textContent = timeLeft;
   timeEl.classList.toggle("warn", timeLeft <= 10);
   if (timeLeft <= 0) endGame();
+}
+
+/* ---- pause / resume / to-menu ---- */
+let paused = false;
+function pauseGame() {
+  if (!running || paused) return;
+  paused = true;
+  running = false;   // 暂停期间屏蔽点击计分
+  clearInterval(tickTimer); clearTimeout(spawner);
+  holeStates.forEach(h => { if (h.up) h.peek.pause(); });
+  pauseOverlay.classList.remove("hidden");
+}
+function resumeGame() {
+  if (!paused) return;
+  paused = false;
+  pauseOverlay.classList.add("hidden");
+  holeStates.forEach(h => { if (h.up) h.peek.play().catch(() => {}); });
+  running = true;
+  tickTimer = setInterval(tick, 1000);
+  scheduleSpawn(500);
+}
+function toMenu() {
+  paused = false;
+  running = false;
+  clearInterval(tickTimer); clearTimeout(spawner);
+  holeStates.forEach(resetHole);
+  pauseOverlay.classList.add("hidden");
+  endOverlay.classList.add("hidden");
+  score = 0; combo = 0; updateHUD();
+  timeLeft = GAME_TIME; timeEl.textContent = timeLeft; timeEl.classList.remove("warn");
+  startOverlay.classList.remove("hidden");
 }
 
 /* ---- spawning ---- */
@@ -415,12 +485,25 @@ function swingHammer() {
   hammer.classList.add("swing");
 }
 document.addEventListener("keydown", e => {
+  if (e.code === "Escape" || e.code === "KeyP") {
+    e.preventDefault();
+    if (paused) resumeGame(); else pauseGame();
+    return;
+  }
   if ((e.code === "Space" || e.code === "Enter") && !running) {
-    e.preventDefault(); startGame();
+    e.preventDefault();
+    if (paused) { resumeGame(); return; }
+    // 只在开始/结算界面时开局，避免暂停误触
+    if (!pauseOverlay.classList.contains("hidden")) return;
+    startGame();
   }
 });
 document.getElementById("startBtn").addEventListener("click", startGame);
 document.getElementById("againBtn").addEventListener("click", startGame);
+document.getElementById("pauseBtn").addEventListener("click", pauseGame);
+document.getElementById("resumeBtn").addEventListener("click", resumeGame);
+document.getElementById("restartBtn").addEventListener("click", () => { paused = false; startGame(); });
+document.getElementById("menuBtn").addEventListener("click", toMenu);
 
 /* exe 模式心跳：关窗后宿主进程自动退出 */
 if (location.protocol.startsWith("http")) {
