@@ -153,14 +153,28 @@
     position:absolute; inset:0; border-radius:28px; z-index:20;
     background:rgba(58,26,44,.62); backdrop-filter:blur(6px);
     display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:12px; text-align:center; padding:16px; overflow:hidden;
+    justify-content:safe center;
+    gap:12px; text-align:center; padding:16px;
+    overflow-y:auto; -webkit-overflow-scrolling:touch;  /* 小屏兜底可滚动 */
   }
   .overlay.hidden { display:none; }
-  .overlay h1 { font-size:32px; letter-spacing:4px; text-shadow:0 3px 0 #d6417a; }
+  .overlay h1 { font-size:32px; letter-spacing:4px; text-shadow:0 3px 0 #d6417a; flex-shrink:0; }
   .overlay .sub { font-size:13.5px; color:#ffd7e6; line-height:1.75; }
   .overlay .art {
     border-radius:18px; border:4px solid #fff; box-shadow:0 10px 26px rgba(0,0,0,.35);
-    max-height:40vh; object-fit:contain; background:#fff;
+    max-height:clamp(120px, 28vh, 320px); object-fit:contain; background:#fff;
+    flex-shrink:1; min-height:0;
+  }
+  /* 矮屏（手机竖屏）：压缩标题与插图，保证按钮可见 */
+  @media (max-height: 760px) {
+    .overlay { gap:8px; padding:12px; }
+    .overlay h1 { font-size:24px; letter-spacing:3px; }
+    .overlay .art { max-height:24vh; border-width:3px; }
+    .btn { padding:11px 40px; font-size:17px; }
+  }
+  @media (max-height: 620px) {
+    .overlay .art { max-height:18vh; }
+    .rules { display:none; }   /* 极矮屏隐藏规则行保按钮 */
   }
   .overlay .bigscore { font-size:52px; font-weight:900; color:#ffd447; text-shadow:0 3px 0 #b46a00; line-height:1.1; }
   .btn {
