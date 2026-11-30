@@ -1,59 +1,93 @@
-# 迷你露帕世界 · 中文汉化版 🍠
+# 迷你露帕世界 · 简体中文汉化版 🍠
 
 <p align="center">
-  <img src="docs/images/hub.jpg" width="270" alt="主界面"/>
-  <img src="docs/images/title.jpg" width="270" alt="标题界面"/>
-  <img src="docs/images/games.jpg" width="270" alt="小游戏列表"/>
+  <img src="docs/images/v8_zh_title.png" width="420" alt="标题界面"/>
+  <img src="docs/images/v8_hub_final.png" width="420" alt="签到界面"/>
 </p>
 
-> 鸣潮同人放置游戏《迷你露帕世界》（원작：걸어올라 / Mini Luppya World）的**非官方全量中文汉化**。
-> 支持 **Android APK / Windows 单文件 EXE / Web** 三端，并内置国内可直连的排行榜中继方案。
+> 鸣潮同人放置游戏《迷你露帕世界》（원작：걸어올라 / Mini Luppya World）的**非官方简体中文汉化**。
+> 当前跟进官方 **2026-12-04（1.5）**，提供 **Android APK / Windows 单文件 EXE / Web** 三端。
 
 [![Release](https://img.shields.io/badge/下载-Release-green)](../../releases)
 ![Engine](https://img.shields.io/badge/Godot-4.7.2-blue)
-![Platform](https://img.shields.io/badge/平台-Android%20%7C%20Windows%20%7C%20Web-orange)
+![Official](https://img.shields.io/badge/官方基线-2026--12--04%20%2F%201.5-brightgreen)
 
-## ✨ 特性
+## 项目边界
 
-- **全量汉化**：1465 条词条与官方英文版对齐，覆盖主界面、签到、成就、排行榜、Boss、礼包与全部 6 个小游戏；数字单位本地化为「万/亿」
-- **国内可联网**：官方排行榜服务器（Cloudflare Workers）在国内被 SNI 阻断，本项目提供部署在境外 VPS 上的 Python 中继（`relay/rank_relay.py`，白名单透传 20 条路由），客户端开箱即用
-- **单文件 EXE**：Windows 版基于 Node SEA 把 Web 运行时（html/js/wasm/pck）全部内嵌进一个 exe，双击即玩，无黑框窗口
-- **状态栏修复**：引擎默认沉浸模式会在 HyperOS 上把状态栏永久隐藏，已通过字节码补丁让系统栏全程保持显示（详见 `build-1.1/patch_statusbar.py`）
-- **打地鼠小游戏**：`打地鼠/` 目录内含独立衍生的视频探头打地鼠游戏（Web / EXE / APK 三端同源）
+本仓库**只做汉化**。与它并行的是一个独立仓库：
+
+| 仓库 | 内容 | 是否跟随官方更新 |
+|---|---|---|
+| **mini-luppya-zh**（本仓库） | 官方版本的简体中文汉化 + 三端打包 | ✅ 是 |
+| [mini-luppya-whack](https://github.com/amo-tx/mini-luppya-whack) | 自制「打地鼠」小游戏 + 七小游戏集成版 + 排行榜中继 | ❌ 否（固定在 2026-11-30 基线） |
+
+两者物理隔离、互不依赖：汉化更新不影响打地鼠项目，打地鼠项目也无需因官方更新而重建。
+
+## 当前版本：v8.0（官方 1.5）
+
+官方 2026-12-04 是**最后一次大更新**，新增 Boss 系统、礼物系统、周榜、防御券与自动更新引导，并随包内置了 1487 条简体中文词典（但未启用）。
+
+本版本做的事：
+
+1. **启用官方中文**：`lang.gd` 注册 `zh`，中文系统自动识别（含 `zh_CN`/`zh_TW`/`zh_HK` 前缀）
+2. **接入可爱字体**：ZCOOL 快乐体作为主字体与标题字体 fallback，标题艺术字「迷你露帕 / 世界！」
+3. **补齐词典**：官方缺的 3 条已补，覆盖 **1490/1490 = 100%**
+4. **本地化细节**：中文数字单位（万/亿/兆…）与量词（个/只/次/秒/下）
 
 ## 📥 下载
 
-前往 [**Releases**](../../releases) 页面获取：
+前往 [**Releases**](../../releases)：
 
 | 文件 | 说明 |
 |---|---|
-| `MiniLuppyaZH-1.1.2.apk` | 安卓版（官方 2026-12-03 全量汉化 + 状态栏修复 + 中继联网） |
-| `MiniLuppyaZH-1.1.1.exe` | Windows 单文件版（与 APK 同一版本游戏数据） |
-| `WhackAMonyami-1.0.apk` | 打地鼠小游戏（安卓） |
+| `MiniLuppyaZH-v8.0.apk` | 安卓（WebView 宿主，assets 内置，80.7 MB） |
+| `MiniLuppyaZH-v8.0.exe` | Windows 单文件（Node SEA 内嵌全部资源，176 MB，双击即玩） |
 
-> 与旧版本同包名，安装新版前需先卸载旧包。云存档走恢复码，换设备可无损迁移。
+Web 版可直接部署 `zh/web/` 目录到任意静态服务器。
 
-## 🗂 目录结构
+## 📁 目录结构
 
 ```
-├── relay/              # 排行榜中继服务（Python，白名单路由透传）
-├── build-1.1/          # PC EXE 构建：SEA 配置、本地服务、APK 重打包/签名/状态栏补丁脚本
-├── apkbuild/           # APK 打包脚手架（manifest / build_apk.py）
-├── official/           # 官方包基线与重签工具（keystore 不入库）
-├── itch-game/          # Web 汉化工程与词条提取脚本
-├── zh-game/            # Web 版成品运行时
-├── 打地鼠/             # 衍生小游戏（视频探头打地鼠，三端同源）
-├── dist/               # 各版本成品（EXE 超 GitHub 限制不入库，见 Release）
-└── docs/               # 项目图片
+official/            官方基线（大文件不入库，见 WORKFLOW）
+  web/               官方网页构建（index.pck / wasm / js / html）+ MD5SUMS
+  dl_url.txt         itch.io 下载链接记录
+  zh.keystore        签名密钥（不入库）
+zh/
+  project/           Godot 工程（GDRE 恢复的官方 12-04 源码 + 汉化改动）
+  web/               Web 产物（可直接部署）
+  build/             EXE 构建（Node SEA）
+  apk/               APK 构建（aapt2 + d8 + apksigner）
+  dict/              翻译词典工作文件（json / 生成脚本）
+dist/                当前版本成品（apk/exe 不入库，走 Release）
+docs/images/         截图
+scripts/             检查更新 / 拉取官方包
+tools/               本地工具链（Godot 4.7.2、GDRE，不入库）
 ```
 
-## 🔨 构建概要
+## 🔄 官方更新时怎么做
 
-- 游戏数据：从反编译工程导出 `index.pck`（Godot 4.7.2 `--export-pack Web`），APK 与 EXE 共用同一份包，保证两端版本一致
-- APK：替换 `assets/scripts/*.gdc` → zipalign → apksigner 重签
-- EXE：Node SEA（`sea-config.json`）+ postject 注入 + PE 子系统改 GUI（去控制台黑框）
-- 中继：`relay/rank_relay.py` 白名单透传，详见 `relay/DEPLOY.md`
+**核心原则：基线必须是官方 APK（或官方网页构建），不得在旧汉化工程上打补丁。**
 
-## ⚠️ 免责声明
+完整流程见 [`WORKFLOW.md`](WORKFLOW.md)。一句话版本：
 
-本项目为**同人非官方汉化**，仅供学习交流使用。游戏原始素材、美术与程序版权归原作官方及原作者所有；请支持官方版本。汉化包不含任何付费内容修改。
+```bash
+python scripts/check_update.py          # 1. 检查官方是否有新版
+python scripts/fetch_official.py        # 2. 拉取官方 APK / 网页包
+# 3. GDRE 恢复到 zh/project，重放汉化改动（对照 WORKFLOW 的清单）
+# 4. 导出 pck → 组装 zh/web → 打 EXE / APK → 验证 → 发 Release
+```
+
+汉化改动只涉及 4 个文件（`lang.gd`、`launch_look.gd`、`main.gd`、`lang_text_zh.gd`），重放成本很低。
+
+## 版本历史
+
+| 版本 | 官方基线 | 说明 |
+|---|---|---|
+| **v8.0** | 2026-12-04 / 1.5 | 启用官方内置中文 + 补字体 + 补 3 条；不含打地鼠 |
+| v7.0 | 2026-11-30 | 七小游戏版（打地鼠），已拆分至 [mini-luppya-whack](https://github.com/amo-tx/mini-luppya-whack) |
+| v1.1.2 | 2026-12-03 | 全量汉化（1465 条）+ 状态栏修复 + 排行榜中继 |
+| v1.0 | 2026-11-30 | 首次汉化 |
+
+## 免责声明
+
+非官方汉化，仅供学习交流。游戏版权归原作者 lupa_lupa 所有，美术归 Monyami 所有。

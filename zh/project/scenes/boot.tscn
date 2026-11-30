@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://dcfnqhirgrfbv" path="res://scripts/patch_boot.gd" id="1"]
+
+[node name="PatchBoot" type="Node" unique_id=1046301062]
+script = ExtResource("1")

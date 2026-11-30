@@ -1,0 +1,5 @@
+e19a6674ca6a6a1d50cf45734355a030 *official/web/MD5SUMS.txt
+7e965d82f71cb4d967bbd201af37288a *official/web/index.html
+304c6a520d2dbc82062dc50ef6a695bf *official/web/index.js
+8f0764e4a33fce56f62c62e3bab059b6 *official/web/index.pck
+83e2f97ab834d857572e3da40d56e70d *official/web/index.wasm

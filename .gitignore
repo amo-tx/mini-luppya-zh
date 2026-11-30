@@ -34,3 +34,19 @@ dec/
 # 系统杂项
 __pycache__/
 Thumbs.db
+
+# 成品安装包走 GitHub Release，不入库（单文件近 90MB）
+*.apk
+*.zip
+
+# 官方大文件与构建产物（用 scripts/fetch_official.py 重新获取）
+*.pck
+*.wasm
+official/web/index.js
+
+# 临时工作目录 / 旧版本归档
+work/
+archive/
+
+# APK 构建输入（构建前从 zh/web 复制）
+zh/apk/assets/
