@@ -115,8 +115,14 @@ tools/gdre/gdre_tools.exe --headless --extract=zh/web/index.pck --output=work/gd
 替换官方 APK 内 assets 后重签，**保留官方原生引擎与全部原始资源**。
 
 ```bash
+# 5.0 官方清单里的 versionName 常是旧值（如 1.5 包里写 1.1），先在重签前同长度替换
+python -c "import zipfile;z=zipfile.ZipFile('official/official_android_real.zip');n=[x for x in z.namelist() if x.lower().endswith('.apk')][0];open('work/patch/official.apk','wb').write(z.read(n))"
+python scripts/patch_manifest_version.py \
+  --src work/patch/official.apk --out work/patch/official_v15.apk \
+  --code 1005 --name 1.5
+
 python scripts/repack_apk.py \
-  --src official/official_apk.zip \
+  --src work/patch/official_v15.apk \
   --gdc work/gdc \
   --font zh/project/assets/fonts \
   --out dist/MiniLuppyaZH-<版本>.apk
@@ -132,9 +138,11 @@ python scripts/repack_apk.py \
 
 > **已验证**：`repack_main.py` 曾用同样方式只替换 `main.gdc` 重签，装机正常。纯脚本改动时最稳；涉及新增资源（字体）时务必在真机验证字体渲染与启动。
 
-### 备选路径 B：整体重导出 + WebView 外壳
+### 备选路径 B：整体重导出 + WebView 外壳（**仅兼容兜底，不要默认用**）
 
-仅当改动涉及大量新增资源、或官方 APK 结构变化导致注入困难时使用（当前 1.5 的 APK 就是这条路径）：
+> **踩坑记录**：1.5 首发曾用这条路径，导致「启动慢、掉帧、音频延迟、触摸发飘」——wasm 冷启动要编译 37.7 MB，
+> 渲染还要过 WebGL2 → ANGLE → GLES 三层，音频走 Web Audio。已回退路径 A。
+> 只有在「官方 APK 注入失败且短期无法修复」时才用它，并且必须在 Release 里标注为备用包。
 
 ```bash
 python zh/apk/build_apk.py     # aapt2 + d8 + apksigner，assets 用 zh/web/

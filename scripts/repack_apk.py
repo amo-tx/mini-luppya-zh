@@ -28,6 +28,8 @@ KEYSTORE = os.path.join(ROOT, "official", "zh.keystore")
 KS_ALIAS, KS_PASS = "zh", "zh123456"
 
 PATCH_SCRIPTS = ["lang", "main", "launch_look", "lang_text_zh"]
+# 只注入「官方包里没有的」新增字体，避免覆盖官方已导入的 Jua / Pretendard / ZenMaru
+NEW_FONTS = ["ZCOOL"]
 DROP = {"META-INF/MANIFEST.MF"}
 
 
@@ -53,9 +55,6 @@ def collect(gdc):
             p = os.path.join(gdc, "scripts", name + ext)
             if os.path.exists(p):
                 m["assets/scripts/" + name + ext] = p
-    # 字体：只注入「官方包里没有的」新字体（默认 ZCOOL 快乐体），
-    # 避免无谓覆盖官方已导入的 Jua / Pretendard / ZenMaru。
-    NEW_FONTS = ["ZCOOL"]
     for pat in ["assets/fonts/*.ttf", "assets/fonts/*.ttf.import"]:
         for p in glob.glob(os.path.join(gdc, pat)):
             if not any(k in os.path.basename(p) for k in NEW_FONTS):
@@ -82,9 +81,12 @@ def main():
     repl = collect(a.gdc)
 
     # 额外字体目录：补 ttf/.import（fontdata 仍需从工程 .godot/imported 取）
+    # 只补新增字体（默认 ZCOOL），不要覆盖官方已导入的 Jua / Pretendard / ZenMaru
     if a.font:
         for pat in ["*.ttf", "*.ttf.import"]:
             for p in glob.glob(os.path.join(a.font, pat)):
+                if not any(k in os.path.basename(p) for k in NEW_FONTS):
+                    continue
                 repl["assets/assets/fonts/" + os.path.basename(p)] = p
 
     gdcs = [k for k in repl if k.endswith(".gdc")]

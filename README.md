@@ -43,10 +43,26 @@
 
 | 文件 | 说明 |
 |---|---|
-| `MiniLuppyaZH-1.5.apk` | 安卓（WebView 宿主，assets 内置，`versionName=1.5`，约 81 MB） |
+| `MiniLuppyaZH-1.5.apk` | 安卓**原生**版（在官方 1.5 APK 上注入汉化脚本 + 字体重签，`versionName=1.5`，约 87 MB）**← 推荐** |
 | `MiniLuppyaZH-1.5.exe` | Windows 单文件（Node SEA 内嵌全部资源，176 MB，双击即玩） |
+| `MiniLuppyaZH-1.5-webview.apk` | 安卓 WebView 外壳版（备用，兼容性兜底；帧率与启动明显弱于原生版） |
 
 Web 版可直接部署 `zh/web/` 目录到任意静态服务器。
+
+### 为什么安卓端推荐「原生」包
+
+官方 APK 是 **Godot 原生构建**（`libgodot_android.so` 67 MB + 编译后的 `.gdc` 脚本），直接用 GLES3 渲染、用系统音频驱动。
+而 WebView 外壳版是把 **Web 导出**（`index.wasm` 37.7 MB + `index.pck` 42.5 MB）塞进 WebView 跑，多出三层开销：
+
+| 环节 | 原生包 | WebView 外壳 |
+|---|---|---|
+| 启动 | mmap + 直接加载资源 | 每次冷启动要下载/编译 37.7 MB wasm，再解析 42.5 MB pck |
+| 渲染 | GLES3 直接上屏 | WebGL2 → ANGLE → GLES，多一层转译 + Canvas 合成 |
+| 逻辑 | `.gdc` 字节码直跑 | JS ↔ wasm 边界来回 + 单线程（WebView 无 SharedArrayBuffer） |
+| 音频 | AAudio/OpenSL 低延迟 | Web Audio 混音，延迟大、易爆音 |
+| 触摸 | 原生事件直达引擎 | 触摸 → JS → wasm → 引擎 |
+
+所以「官方汉化 APK 不如老版本流畅」不是汉化本身的问题，而是**打包路径退回了 WebView 外壳**。现在已改回路径 A（官方 APK 注入 + 重签），体验与官方原版一致。
 
 ## 📁 目录结构
 
@@ -86,7 +102,7 @@ python scripts/fetch_official.py        # 2. 拉取官方 APK / 网页包
 
 | 版本 | 官方基线 | 说明 |
 |---|---|---|
-| **1.5** | 2026-12-04 / 1.5 | 启用官方内置中文 + 补字体 + 补 3 条；不含打地鼠。**版本号自此与官方对齐** |
+| **1.5** | 2026-12-04 / 1.5 | 启用官方内置中文 + 补字体 + 补 3 条；不含打地鼠。**版本号与官方对齐、APK 回归原生注入** |
 | v8.0 | 2026-12-04 / 1.5 | 同上内容，旧的自建编号（已并入 1.5） |
 | v7.0 | 2026-11-30 | 七小游戏版（打地鼠），已拆分至 [mini-luppya-whack](https://github.com/amo-tx/mini-luppya-whack) |
 | v1.1.2 | 2026-12-03 | 全量汉化（1465 条）+ 状态栏修复 + 排行榜中继 |
