@@ -1,0 +1,1402 @@
+[
+ {
+  "ko": "옛 보상 → 고구마 +%s",
+  "en": "Old rewards → Potatoes +%s"
+ },
+ {
+  "ko": "엔딩! Lv.%s 달성",
+  "en": "The End! Reached Lv.%s"
+ },
+ {
+  "ko": "최대 레벨",
+  "en": "Max level"
+ },
+ {
+  "ko": "%d/%d 모음!",
+  "en": "%d/%d collected!"
+ },
+ {
+  "ko": " (%d%% 확률로 +%d)",
+  "en": " (%d%% chance of +%d)"
+ },
+ {
+  "ko": "%s 동안 도와줘 루뺘 고구마 ×%s",
+  "en": "%s: Helpers' Potatoes ×%s"
+ },
+ {
+  "ko": "별똥 고구마 %d개! 누르면 고구마",
+  "en": "Potato meteors ×%d! Tap for Potatoes"
+ },
+ {
+  "ko": "%s 동안 레어 루뺘 %s배 자주",
+  "en": "For %s: Rare Luppya rate ×%s"
+ },
+ {
+  "ko": "%s 동안 누름 고구마 ×%s",
+  "en": "%s: Potatoes per tap ×%s"
+ },
+ {
+  "ko": "고구마 +%s",
+  "en": "Potatoes +%s"
+ },
+ {
+  "ko": "다음에 꺼 둔 동안 고구마 ×%s",
+  "en": "Next time away: Potatoes ×%s"
+ },
+ {
+  "ko": "%s 동안 대박 확률 %s%%",
+  "en": "For %s: Jackpot chance %s%%"
+ },
+ {
+  "ko": "레벨 +%d%s",
+  "en": "Level +%d%s"
+ },
+ {
+  "ko": "%s 동안 저절로 누름",
+  "en": "Auto-tap for %s"
+ },
+ {
+  "ko": "다음 미니게임 고구마 ×%s",
+  "en": "Next minigame Potatoes ×%s"
+ },
+ {
+  "ko": "%s 동안 모든 값 -%s%%",
+  "en": "For %s: all prices -%s%%"
+ },
+ {
+  "ko": "%s 동안 피버",
+  "en": "Fever for %s"
+ },
+ {
+  "ko": "환생 포인트 +%d%s",
+  "en": "Rebirth points +%d%s"
+ },
+ {
+  "ko": "%s 동안 누름 · 도와줘 고구마 ×%s",
+  "en": "%s: Tap & Helper Potatoes ×%s"
+ },
+ {
+  "ko": "광고 피버 ×%s!",
+  "en": "Ad Fever ×%s!"
+ },
+ {
+  "ko": "광고 피버 끝",
+  "en": "Ad Fever over"
+ },
+ {
+  "ko": "피버 끝",
+  "en": "Fever over"
+ },
+ {
+  "ko": "광고 피버 ×%s %s",
+  "en": "Ad Fever ×%s %s"
+ },
+ {
+  "ko": "%s %d개",
+  "en": "%s ×%d"
+ },
+ {
+  "ko": "%s ×%s 대기",
+  "en": "%s ×%s ready"
+ },
+ {
+  "ko": " %d번",
+  "en": " ×%d"
+ },
+ {
+  "ko": "광고 피버",
+  "en": "Ad Fever"
+ },
+ {
+  "ko": "누름 · 도와줘 루뺘 고구마 ×%s · 남은 시간 %s",
+  "en": "Tap & Helper Potatoes ×%s · %s left"
+ },
+ {
+  "ko": "도와줘 루뺘 고구마 ×%s",
+  "en": "Helper Potatoes ×%s"
+ },
+ {
+  "ko": "떨어지는 별똥 고구마를 누르면 고구마 · 남은 %d개",
+  "en": "Tap potato meteors for Potatoes · %d left"
+ },
+ {
+  "ko": "레어 루뺘가 %s배 자주 나옴",
+  "en": "Rare Luppya spawn %s× as often"
+ },
+ {
+  "ko": "누름 고구마 ×%s",
+  "en": "Tap yield ×%s"
+ },
+ {
+  "ko": "대박 확률 %s%%",
+  "en": "Jackpot chance %s%%"
+ },
+ {
+  "ko": "1초에 %s번 저절로 누름",
+  "en": "Auto-taps %s times a second"
+ },
+ {
+  "ko": "모든 값 -%s%%",
+  "en": "All prices -%s%%"
+ },
+ {
+  "ko": "누름 · 도와줘 루뺘 고구마 ×%s",
+  "en": "Tap & Helper Potatoes ×%s"
+ },
+ {
+  "ko": "다음에 꺼 둔 동안 고구마 ×%s · %d번 남음",
+  "en": "Next time away: Potatoes ×%s · %d left"
+ },
+ {
+  "ko": "다음 미니게임 한 판 고구마 ×%s · %d번 남음",
+  "en": "Next minigame: Potatoes ×%s · %d left"
+ },
+ {
+  "ko": "%s · 남은 시간 %s",
+  "en": "%s · %s left"
+ },
+ {
+  "ko": "%d초",
+  "en": "%ds"
+ },
+ {
+  "ko": "한 명마다 아래 친구 +%s%%",
+  "en": "Friends below: +%s%% each"
+ },
+ {
+  "ko": "위 친구 덕 +%s%%",
+  "en": "Bonus from above +%s%%"
+ },
+ {
+  "ko": "친구 모두 %s명 되면 고구마 ×%s · 가장 적은 친구 %s명",
+  "en": "All at %s: Potatoes ×%s · Lowest count %s"
+ },
+ {
+  "ko": " · 지금 ×%s",
+  "en": " · now ×%s"
+ },
+ {
+  "ko": "%s명 되면 고구마 ×%s",
+  "en": "At %s: potatoes ×%s"
+ },
+ {
+  "ko": "모두 %s명! 고구마 ×%s",
+  "en": "All at %s! Potatoes ×%s"
+ },
+ {
+  "ko": "%s명 달성! 고구마 ×%s",
+  "en": "Reached %s! Potatoes ×%s"
+ },
+ {
+  "ko": "%s명",
+  "en": "×%s"
+ },
+ {
+  "ko": "모두 %s명  ×%s",
+  "en": "All at %s  ×%s"
+ },
+ {
+  "ko": "  ·  지금 ×%s",
+  "en": "  ·  now ×%s"
+ },
+ {
+  "ko": "10번씩",
+  "en": "×10"
+ },
+ {
+  "ko": "1번씩",
+  "en": "×1"
+ },
+ {
+  "ko": "도와줘 루뺘",
+  "en": "Helpers"
+ },
+ {
+  "ko": "모두 초당 고구마 +%s",
+  "en": "All: +%s Potatoes/s"
+ },
+ {
+  "ko": "초당 +%s",
+  "en": "+%s/s"
+ },
+ {
+  "ko": "한 명 +%s",
+  "en": "each +%s"
+ },
+ {
+  "ko": "%s명  ×%s",
+  "en": "%s  ×%s"
+ },
+ {
+  "ko": "꺼 둔 동안도 일해요 · 최대 %s시간",
+  "en": "They work while you're away · up to %sh"
+ },
+ {
+  "ko": "닫기",
+  "en": "Close"
+ },
+ {
+  "ko": "행운 %s",
+  "en": "Luck %s"
+ },
+ {
+  "ko": "지금 ×%s",
+  "en": "now ×%s"
+ },
+ {
+  "ko": "지금 %s%%",
+  "en": "now %s%%"
+ },
+ {
+  "ko": "누를 때 고구마 ×%s",
+  "en": "Potatoes per tap ×%s"
+ },
+ {
+  "ko": "누를 때 초당 고구마의 %s%%를 더",
+  "en": "Taps add %s%% of potatoes/s"
+ },
+ {
+  "ko": "피버 · 대박 · 레어 확률 +%s%%",
+  "en": "Fever · Jackpot · Rare chance +%s%%"
+ },
+ {
+  "ko": "피버 동안 고구마 ×%s",
+  "en": "Potatoes ×%s during Fever"
+ },
+ {
+  "ko": "모으는 고구마 ×%s",
+  "en": "Potatoes earned ×%s"
+ },
+ {
+  "ko": "%d/%d단계 · 다 배움",
+  "en": "Tier %d/%d · maxed"
+ },
+ {
+  "ko": "%s단계",
+  "en": "Tier %s"
+ },
+ {
+  "ko": "%d/%d단계",
+  "en": "Tier %d/%d"
+ },
+ {
+  "ko": "%s명 되면 열림 · 지금 %s명",
+  "en": "Unlocks at %s · now %s"
+ },
+ {
+  "ko": "Lv.%s 되면 열림",
+  "en": "Unlocks at Lv.%s"
+ },
+ {
+  "ko": "도와줘 루뺘 모두 %s명 되면 열림",
+  "en": "Unlocks at %s Helpers total"
+ },
+ {
+  "ko": "쓰는 중",
+  "en": "In use"
+ },
+ {
+  "ko": "고르기",
+  "en": "Select"
+ },
+ {
+  "ko": "키우기에서도 %s",
+  "en": "In Grow too: %s"
+ },
+ {
+  "ko": "켬",
+  "en": "On"
+ },
+ {
+  "ko": "끔",
+  "en": "Off"
+ },
+ {
+  "ko": "강화",
+  "en": "Upgrades"
+ },
+ {
+  "ko": "꾸미기",
+  "en": "Styles"
+ },
+ {
+  "ko": "별의 소리는 잡아라! 루뺘! 에서 모아요",
+  "en": "Earn Star Song in Catch Luppya!"
+ },
+ {
+  "ko": "한 번 누르면 +%s · 초당 +%s",
+  "en": "+%s per tap · +%s/s"
+ },
+ {
+  "ko": "최대",
+  "en": "Max"
+ },
+ {
+  "ko": "언어 (Language)",
+  "en": "Language"
+ },
+ {
+  "ko": "확인",
+  "en": "OK"
+ },
+ {
+  "ko": "피버 타임!",
+  "en": "Fever Time!"
+ },
+ {
+  "ko": "고구마 ×%s",
+  "en": "Potatoes ×%s"
+ },
+ {
+  "ko": "고구마 주기",
+  "en": "Feed"
+ },
+ {
+  "ko": "업적",
+  "en": "Trophies"
+ },
+ {
+  "ko": "환생",
+  "en": "Rebirth"
+ },
+ {
+  "ko": "미니게임",
+  "en": "Minigames"
+ },
+ {
+  "ko": "만든 이",
+  "en": "Credits"
+ },
+ {
+  "ko": "고지 전문",
+  "en": "Notices"
+ },
+ {
+  "ko": "모든 기록을 지울까요?",
+  "en": "Erase all progress?"
+ },
+ {
+  "ko": "고구마 · 별의 소리 · 내 루뺘 · 도와줘 루뺘 · 강화",
+  "en": "Potatoes · Star Song · your Luppya · Helpers · Upgrades"
+ },
+ {
+  "ko": "꾸미기 · 도감 · 업적 · 환생 · 기록 · 설정도 처음으로",
+  "en": "Styles · collection · Trophies · Rebirth · records · settings reset too"
+ },
+ {
+  "ko": "되돌릴 수 없어요",
+  "en": "This can't be undone"
+ },
+ {
+  "ko": "초기화",
+  "en": "Reset"
+ },
+ {
+  "ko": "취소",
+  "en": "Cancel"
+ },
+ {
+  "ko": "지금 그만두면 고구마 +%s · 별의 소리 +%s",
+  "en": "Quit now: Potatoes +%s · Star Song +%s"
+ },
+ {
+  "ko": "계속하기",
+  "en": "Continue"
+ },
+ {
+  "ko": "멈춤",
+  "en": "Paused"
+ },
+ {
+  "ko": "설정",
+  "en": "Settings"
+ },
+ {
+  "ko": "랭킹 관리",
+  "en": "Ranking"
+ },
+ {
+  "ko": "랭킹",
+  "en": "Ranking"
+ },
+ {
+  "ko": "작가 소개",
+  "en": "Artist"
+ },
+ {
+  "ko": "게임 코드",
+  "en": "Game code"
+ },
+ {
+  "ko": "게임 초기화",
+  "en": "Reset game"
+ },
+ {
+  "ko": "이번 판에 고른 단련",
+  "en": "Perks this round"
+ },
+ {
+  "ko": "프레임",
+  "en": "Frame rate"
+ },
+ {
+  "ko": "진동",
+  "en": "Vibration"
+ },
+ {
+  "ko": "다시 하기",
+  "en": "Retry"
+ },
+ {
+  "ko": "그만두기",
+  "en": "Quit"
+ },
+ {
+  "ko": "메인으로",
+  "en": "Main menu"
+ },
+ {
+  "ko": "이어 하기",
+  "en": "Resume"
+ },
+ {
+  "ko": "루뺘를 그린 작가님",
+  "en": "Luppya's artist"
+ },
+ {
+  "ko": "작가님 트위터 보러 가기",
+  "en": "Visit the artist's Twitter"
+ },
+ {
+  "ko": "업적 달성!",
+  "en": "Trophy unlocked!"
+ },
+ {
+  "ko": "루뺘를 눌러 시작!",
+  "en": "Tap Luppya to start!"
+ },
+ {
+  "ko": "여기서 언어를 바꿀 수 있어요!",
+  "en": "Pick your language here!"
+ },
+ {
+  "ko": "줍줍 루뺘",
+  "en": "Picker Luppya"
+ },
+ {
+  "ko": "호미 루뺘",
+  "en": "Hoe Luppya"
+ },
+ {
+  "ko": "곡괭이 루뺘",
+  "en": "Pickaxe Luppya"
+ },
+ {
+  "ko": "눈밭 루뺘",
+  "en": "Snowfield Luppya"
+ },
+ {
+  "ko": "밭주인 루뺘",
+  "en": "Farmer Luppya"
+ },
+ {
+  "ko": "떨어진 고구마를 하나하나 주워 와요",
+  "en": "Picks up fallen potatoes one by one"
+ },
+ {
+  "ko": "호미로 김을 매 고구마를 더 거둬요",
+  "en": "Weeds the field for a bigger harvest"
+ },
+ {
+  "ko": "곡괭이로 고구마를 한 번에 캐요",
+  "en": "Digs up potatoes in one swing"
+ },
+ {
+  "ko": "눈 덮인 밭에서도 고구마를 캐요",
+  "en": "Digs up potatoes in the snow"
+ },
+ {
+  "ko": "밭 하나를 통째로 맡아 돌봐요",
+  "en": "Looks after a whole field"
+ },
+ {
+  "ko": "손끝 힘",
+  "en": "Finger Power"
+ },
+ {
+  "ko": "손끝 마법",
+  "en": "Finger Magic"
+ },
+ {
+  "ko": "행운",
+  "en": "Luck"
+ },
+ {
+  "ko": "피버",
+  "en": "Fever"
+ },
+ {
+  "ko": "달밤 일꾼",
+  "en": "Moonlight Shift"
+ },
+ {
+  "ko": "유성우",
+  "en": "Meteor Shower"
+ },
+ {
+  "ko": "느긋한 오후",
+  "en": "Lazy Afternoon"
+ },
+ {
+  "ko": "불꽃 손끝",
+  "en": "Blazing Fingers"
+ },
+ {
+  "ko": "월급날",
+  "en": "Payday"
+ },
+ {
+  "ko": "꿀잠",
+  "en": "Sweet Dreams"
+ },
+ {
+  "ko": "우승",
+  "en": "Champion"
+ },
+ {
+  "ko": "사탕 줄래?",
+  "en": "Candy, Please?"
+ },
+ {
+  "ko": "황금 고구마",
+  "en": "Golden Potato"
+ },
+ {
+  "ko": "자동 낚시",
+  "en": "Auto Fishing"
+ },
+ {
+  "ko": "소풍",
+  "en": "Picnic"
+ },
+ {
+  "ko": "배부른 할인",
+  "en": "Full-Belly Sale"
+ },
+ {
+  "ko": "고구마 이불",
+  "en": "Potato Blanket"
+ },
+ {
+  "ko": "보물 바구니",
+  "en": "Treasure Basket"
+ },
+ {
+  "ko": "최고야!",
+  "en": "You're the Best!"
+ },
+ {
+  "ko": "반짝 손끝",
+  "en": "Sparkle Tap"
+ },
+ {
+  "ko": "하얀 반짝이가 튀어요",
+  "en": "White sparkles pop out"
+ },
+ {
+  "ko": "하트",
+  "en": "Hearts"
+ },
+ {
+  "ko": "분홍 하트가 퐁퐁",
+  "en": "Pink hearts pop!"
+ },
+ {
+  "ko": "별가루",
+  "en": "Stardust"
+ },
+ {
+  "ko": "노란 별이 흩어져요",
+  "en": "Yellow stars scatter"
+ },
+ {
+  "ko": "꽃잎",
+  "en": "Petals"
+ },
+ {
+  "ko": "꽃잎이 팔랑팔랑 내려요",
+  "en": "Petals flutter down"
+ },
+ {
+  "ko": "무지개",
+  "en": "Rainbow"
+ },
+ {
+  "ko": "일곱 빛 반짝이",
+  "en": "Rainbow sparkles"
+ },
+ {
+  "ko": "불꽃놀이",
+  "en": "Fireworks"
+ },
+ {
+  "ko": "잡을 때마다 불꽃이 팡",
+  "en": "Fireworks burst on every catch"
+ },
+ {
+  "ko": "꽃다발",
+  "en": "Bouquet"
+ },
+ {
+  "ko": "꽃송이가 활짝",
+  "en": "Flowers burst into bloom"
+ },
+ {
+  "ko": "황금 별빛",
+  "en": "Golden Starlight"
+ },
+ {
+  "ko": "금빛 별이 반짝반짝",
+  "en": "Golden stars twinkle"
+ },
+ {
+  "ko": "제작",
+  "en": "Made by"
+ },
+ {
+  "ko": "루뺘 그림",
+  "en": "Luppya art"
+ },
+ {
+  "ko": "시작 화면 곡",
+  "en": "Title music"
+ },
+ {
+  "ko": "효과음 일부",
+  "en": "Some sound effects"
+ },
+ {
+  "ko": "글꼴",
+  "en": "Fonts"
+ },
+ {
+  "ko": "엔진",
+  "en": "Engine"
+ },
+ {
+  "ko": "주아 · Pretendard (OFL)",
+  "en": "Jua · Pretendard (OFL)"
+ },
+ {
+  "ko": "게임 속 귀여운 루뺘는 모두",
+  "en": "All the cute Luppya here"
+ },
+ {
+  "ko": "모냐미 작가님의 그림이에요!",
+  "en": "are drawn by Monyami!"
+ },
+ {
+  "ko": "모냐미",
+  "en": "Monyami"
+ },
+ {
+  "ko": "게임 코드를 적어 두세요",
+  "en": "Write down your game code"
+ },
+ {
+  "ko": "저장이 날아가도 이 코드로 되찾을 수 있어요",
+  "en": "Lost your save? Use this code to get it back"
+ },
+ {
+  "ko": "설정 → 게임 코드에서 언제든 다시 볼 수 있어요",
+  "en": "Find it anytime in Settings → Game code"
+ },
+ {
+  "ko": "복사",
+  "en": "Copy"
+ },
+ {
+  "ko": "복사했어요",
+  "en": "Copied"
+ },
+ {
+  "ko": "배경음",
+  "en": "Music"
+ },
+ {
+  "ko": "효과음",
+  "en": "Sound"
+ },
+ {
+  "ko": "처음부터 다시 할까요?",
+  "en": "Start over?"
+ },
+ {
+  "ko": "판을 그만둘까요?",
+  "en": "Quit this round?"
+ },
+ {
+  "ko": "메인으로 갈까요?",
+  "en": "Go to the main menu?"
+ },
+ {
+  "ko": "없어진 상점 줄 → 환생 포인트 +%s",
+  "en": "Removed shop items → Rebirth points +%s"
+ },
+ {
+  "ko": "도감 보상! 별의 소리 +%s",
+  "en": "Collection reward! Star Song +%s"
+ },
+ {
+  "ko": "무한 모드",
+  "en": "Endless"
+ },
+ {
+  "ko": "대박! +%s",
+  "en": "Jackpot! +%s"
+ },
+ {
+  "ko": "새 모습!",
+  "en": "New look!"
+ },
+ {
+  "ko": "고구마",
+  "en": "Potatoes"
+ },
+ {
+  "ko": "영구 고구마",
+  "en": "Permanent Potatoes"
+ },
+ {
+  "ko": "+%d번",
+  "en": "+%d uses"
+ },
+ {
+  "ko": "캐기 권",
+  "en": "Dig Ticket"
+ },
+ {
+  "ko": "+%d장",
+  "en": "+%d tickets"
+ },
+ {
+  "ko": "완주 덤 %s번",
+  "en": "Extra reward ×%s"
+ },
+ {
+  "ko": "%d~%d칸 열림!",
+  "en": "Tiers %d–%d unlocked!"
+ },
+ {
+  "ko": "새 칸 %d개",
+  "en": "%d new tiers"
+ },
+ {
+  "ko": "%d칸 히든 보상",
+  "en": "Tier %d secret reward"
+ },
+ {
+  "ko": "고구마 +%s%%",
+  "en": "Potatoes +%s%%"
+ },
+ {
+  "ko": "패스 +%s점",
+  "en": "Pass +%s pts"
+ },
+ {
+  "ko": "패스 %s칸 달성!",
+  "en": "Pass tier %s reached!"
+ },
+ {
+  "ko": "할수록 루뺘패스 점수 · 신기록이면 +%d점",
+  "en": "Earn Luppya Pass points · New best: +%d pts"
+ },
+ {
+  "ko": "루뺘패스 %s칸",
+  "en": "Luppya Pass tier %s"
+ },
+ {
+  "ko": "받기 %s",
+  "en": "Claim %s"
+ },
+ {
+  "ko": "받기!",
+  "en": "Claim!"
+ },
+ {
+  "ko": "고구마 %s",
+  "en": "Potatoes %s"
+ },
+ {
+  "ko": "영구 고구마 +%s%%",
+  "en": "Permanent Potatoes +%s%%"
+ },
+ {
+  "ko": "소풍 1번",
+  "en": "Picnic ×1"
+ },
+ {
+  "ko": "꿀잠 1번",
+  "en": "Sweet Dreams ×1"
+ },
+ {
+  "ko": "캐기 권 1장",
+  "en": "Dig Ticket ×1"
+ },
+ {
+  "ko": "루뺘패스",
+  "en": "Luppya Pass"
+ },
+ {
+  "ko": "다음 보상 · %d칸",
+  "en": "Next reward · Tier %d"
+ },
+ {
+  "ko": "%d점 더!",
+  "en": "%d pts to go!"
+ },
+ {
+  "ko": "받은 보상 · %d칸",
+  "en": "Claimed · Tier %d"
+ },
+ {
+  "ko": "받았어요",
+  "en": "Claimed"
+ },
+ {
+  "ko": "%d칸 보상",
+  "en": "Tier %d reward"
+ },
+ {
+  "ko": "%s점 더",
+  "en": "%s pts to go"
+ },
+ {
+  "ko": "받을 보상 %s개!",
+  "en": "%s rewards to claim!"
+ },
+ {
+  "ko": "완주 덤 고구마",
+  "en": "Extra Potatoes"
+ },
+ {
+  "ko": "완주! · %d점마다 덤",
+  "en": "Done! · Bonus per %d pts"
+ },
+ {
+  "ko": "덤 %s번",
+  "en": "Bonus ×%s"
+ },
+ {
+  "ko": "받았어요!",
+  "en": "Claimed!"
+ },
+ {
+  "ko": "받는 중…",
+  "en": "Claiming…"
+ },
+ {
+  "ko": "완주 덤",
+  "en": "Extra reward"
+ },
+ {
+  "ko": "히든 보상",
+  "en": "Secret reward"
+ },
+ {
+  "ko": "미니게임을 할수록 채워져요 · 초기화 없음",
+  "en": "Earn Pass points in minigames · No reset"
+ },
+ {
+  "ko": "받은 칸 %d / %d",
+  "en": "Tiers claimed %d / %d"
+ },
+ {
+  "ko": "완주 뒤 덤 · %d점마다 고구마",
+  "en": "After the pass · Potatoes every %d pts"
+ },
+ {
+  "ko": "누르면 바로 보기",
+  "en": "Tap to view"
+ },
+ {
+  "ko": "%s칸!",
+  "en": "Tier %s!"
+ },
+ {
+  "ko": "히든 보상 발견!",
+  "en": "Secret reward found!"
+ },
+ {
+  "ko": "히든 보상!",
+  "en": "Secret reward!"
+ },
+ {
+  "ko": "이번에 %d칸 · 지금 %s칸",
+  "en": "+%d tiers · Now tier %s"
+ },
+ {
+  "ko": "지금 %s칸",
+  "en": "Now tier %s"
+ },
+ {
+  "ko": "좋아요!",
+  "en": "Nice!"
+ },
+ {
+  "ko": "출석 고구마",
+  "en": "Check-in Potatoes"
+ },
+ {
+  "ko": "대박! 고구마",
+  "en": "Jackpot potatoes!"
+ },
+ {
+  "ko": "패스",
+  "en": "Pass"
+ },
+ {
+  "ko": "+%d점",
+  "en": "+%d pts"
+ },
+ {
+  "ko": "가득 차서 고구마로!",
+  "en": "Full! Potatoes instead!"
+ },
+ {
+  "ko": "소풍 +1",
+  "en": "Picnic +1"
+ },
+ {
+  "ko": "꿀잠 +1",
+  "en": "Sweet Dreams +1"
+ },
+ {
+  "ko": "다음 비운 동안 고구마 ×%s",
+  "en": "Next time away: Potatoes ×%s"
+ },
+ {
+  "ko": "패스 +%d",
+  "en": "Pass +%d"
+ },
+ {
+  "ko": "대박!",
+  "en": "Jackpot!"
+ },
+ {
+  "ko": "출석 고구마 +%s",
+  "en": "Check-in Potatoes +%s"
+ },
+ {
+  "ko": "밭에 묻힌 여덟 가지",
+  "en": "Eight buried prizes"
+ },
+ {
+  "ko": "한 번 더 캐기!",
+  "en": "Dig again!"
+ },
+ {
+  "ko": "출석!",
+  "en": "Check-in!"
+ },
+ {
+  "ko": "%s일 연속",
+  "en": "%s-day streak"
+ },
+ {
+  "ko": "연속이 끊겼어요 · 내일 오면 다시 ×%s",
+  "en": "Streak lost · Return tomorrow for ×%s"
+ },
+ {
+  "ko": "내일도 오면 출석 고구마 ×%s",
+  "en": "Check in tomorrow: Potatoes ×%s"
+ },
+ {
+  "ko": "받기",
+  "en": "Claim"
+ },
+ {
+  "ko": "하나를 골라 캐요!",
+  "en": "Pick a spot to dig!"
+ },
+ {
+  "ko": "어느 보상이든 여덟 가지 중 하나",
+  "en": "One of eight prizes"
+ },
+ {
+  "ko": "뭐가 나올까…",
+  "en": "What's under here…"
+ },
+ {
+  "ko": "오늘",
+  "en": "Today"
+ },
+ {
+  "ko": "내일",
+  "en": "Tomorrow"
+ },
+ {
+  "ko": "영차!",
+  "en": "Heave!"
+ },
+ {
+  "ko": "모든 고구마 +%s%%",
+  "en": "All Potatoes +%s%%"
+ },
+ {
+  "ko": "받기 ",
+  "en": "Claim "
+ },
+ {
+  "ko": "완료",
+  "en": "Done"
+ },
+ {
+  "ko": "%s초",
+  "en": "%ss"
+ },
+ {
+  "ko": "1초 %s번",
+  "en": "%s/s"
+ },
+ {
+  "ko": "없음",
+  "en": "None"
+ },
+ {
+  "ko": "%s초마다",
+  "en": "Every %ss"
+ },
+ {
+  "ko": "+%s초",
+  "en": "+%ss"
+ },
+ {
+  "ko": "%d번",
+  "en": "%d uses"
+ },
+ {
+  "ko": "켜짐",
+  "en": "On"
+ },
+ {
+  "ko": "꺼짐",
+  "en": "Off"
+ },
+ {
+  "ko": "있음",
+  "en": "Active"
+ },
+ {
+  "ko": "%s시간",
+  "en": "%sh"
+ },
+ {
+  "ko": "환생하면 고구마를 들고 시작",
+  "en": "Start Rebirth with Potatoes"
+ },
+ {
+  "ko": "도와줘 루뺘 값이 싸져요",
+  "en": "Cheaper Helpers"
+ },
+ {
+  "ko": "키우기 행운 (강화 행운에 더함)",
+  "en": "Grow luck (+ Luck from Upgrades)"
+ },
+ {
+  "ko": "키우기 피버 고구마 배수",
+  "en": "Grow Fever potato multiplier"
+ },
+ {
+  "ko": "키우기 피버가 길어져요",
+  "en": "Longer Grow Fever"
+ },
+ {
+  "ko": "대박이 터질 때 고구마 배수",
+  "en": "Jackpot multiplier"
+ },
+ {
+  "ko": "누를 때 얻는 고구마",
+  "en": "Potatoes per tap"
+ },
+ {
+  "ko": "저절로 눌러 줘요 (고구마만)",
+  "en": "Auto-tap (Potatoes only)"
+ },
+ {
+  "ko": "레어 루뺘가 나올 확률",
+  "en": "Rare Luppya chance"
+ },
+ {
+  "ko": "별똥 고구마가 떨어지는 사이",
+  "en": "Time between potato meteors"
+ },
+ {
+  "ko": "환생하면 이 레벨부터",
+  "en": "Rebirth starting level"
+ },
+ {
+  "ko": "환생 때 받는 환생 포인트",
+  "en": "Rebirth points earned"
+ },
+ {
+  "ko": "광고 피버가 길어져요",
+  "en": "Longer Ad Fever"
+ },
+ {
+  "ko": "내려가 · 먹어라 이어하기 판마다",
+  "en": "Dig · Eat: continues per round"
+ },
+ {
+  "ko": "먹어라 %d단계 뒤부터 빠른 시작",
+  "en": "Eat quick start after Stage %d"
+ },
+ {
+  "ko": "도와줘 루뺘가 모으는 고구마",
+  "en": "Potatoes from Helpers"
+ },
+ {
+  "ko": "레벨 올리는 값이 싸져요",
+  "en": "Cheaper level-ups"
+ },
+ {
+  "ko": "강화 값이 싸져요",
+  "en": "Cheaper Upgrades"
+ },
+ {
+  "ko": "레어 루뺘 효과 시간",
+  "en": "Rare Luppya duration"
+ },
+ {
+  "ko": "키우기 피버가 터지는 확률",
+  "en": "Grow Fever chance"
+ },
+ {
+  "ko": "대박이 터지는 확률",
+  "en": "Jackpot chance"
+ },
+ {
+  "ko": "가즈아에서 번 고구마 더",
+  "en": "More Moon potatoes"
+ },
+ {
+  "ko": "랭킹 이름이 무지개 빛 (영원히)",
+  "en": "Permanent rainbow rank name"
+ },
+ {
+  "ko": "꺼 둔 동안 일하는 시간",
+  "en": "Offline work time"
+ },
+ {
+  "ko": "받은 환생 포인트 %s · 모든 고구마 +%s%%",
+  "en": "Rebirth points earned %s · All Potatoes +%s%%"
+ },
+ {
+  "ko": "지금 환생하면",
+  "en": "Rebirth now"
+ },
+ {
+  "ko": "환생하면",
+  "en": "On Rebirth"
+ },
+ {
+  "ko": "Lv.%s 되면 덤 +%s",
+  "en": "Lv.%s bonus +%s"
+ },
+ {
+  "ko": "Lv.%s 되면 환생 · 지금 Lv.%s",
+  "en": "Rebirth at Lv.%s · Now Lv.%s"
+ },
+ {
+  "ko": "환생 %s번 다 채움 · 이제 포인트만",
+  "en": "%s Rebirths complete · Points only"
+ },
+ {
+  "ko": "환생할까요?",
+  "en": "Rebirth?"
+ },
+ {
+  "ko": "받아요",
+  "en": "You get"
+ },
+ {
+  "ko": "모든 고구마",
+  "en": "All Potatoes"
+ },
+ {
+  "ko": "환생 수는 %s번 그대로 · 환생 포인트만 받아요",
+  "en": "Rebirth count stays at %s · Earn only Rebirth points"
+ },
+ {
+  "ko": "업적 별 · 루뺘패스 · 미니게임 보상은 그대로",
+  "en": "Keep Trophy stars · Luppya Pass · minigame rewards"
+ },
+ {
+  "ko": "환생! 환생 포인트 +%s",
+  "en": "Rebirth! Rebirth points +%s"
+ },
+ {
+  "ko": "하던 판을 남겨 뒀어요",
+  "en": "Round saved"
+ },
+ {
+  "ko": "지금 그만하면 고구마 +%s",
+  "en": "Quit now: Potatoes +%s"
+ },
+ {
+  "ko": "아직 받을 고구마가 없어요",
+  "en": "No Potatoes to claim yet"
+ },
+ {
+  "ko": "하던 판이 있어요",
+  "en": "Round in progress"
+ },
+ {
+  "ko": "%s · %s층",
+  "en": "%s · %s floors"
+ },
+ {
+  "ko": "%s · %s단계 · %s점",
+  "en": "%s · Stage %s · %s pts"
+ },
+ {
+  "ko": "%s · %s점",
+  "en": "%s · %s pts"
+ },
+ {
+  "ko": "그만하면 그때까지 받은 만큼 보상",
+  "en": "Quit to keep your earned rewards"
+ },
+ {
+  "ko": "그만했어요!",
+  "en": "Round ended!"
+ },
+ {
+  "ko": "이번 주",
+  "en": "This week"
+ },
+ {
+  "ko": "엔딩 · 가진 고구마",
+  "en": "Ending · Your Potatoes"
+ },
+ {
+  "ko": "환생 %s",
+  "en": "Rebirth %s"
+ },
+ {
+  "ko": "%s점",
+  "en": "%s pts"
+ },
+ {
+  "ko": "%s층",
+  "en": "%s floors"
+ },
+ {
+  "ko": "딱 맞음 %s",
+  "en": "Perfect drops %s"
+ },
+ {
+  "ko": "딱 맞음 —",
+  "en": "Perfect drops —"
+ },
+ {
+  "ko": "깊이 %sm",
+  "en": "Depth %sm"
+ },
+ {
+  "ko": "참여하면 내 기록도 순위에 올라가요",
+  "en": "Join to post your scores"
+ },
+ {
+  "ko": "올릴 기록이 기다리는 중이에요",
+  "en": "Scores ready to post"
+ },
+ {
+  "ko": "[올리기]를 누르면 순위에 올라가요",
+  "en": "Tap [Post] to post your score"
+ },
+ {
+  "ko": "키우기 기록은 5분마다 올라가요",
+  "en": "Grow scores post every 5 min"
+ },
+ {
+  "ko": "5분을 버틴 판이 끝나면 올라가요",
+  "en": "Posts after a 5+ min round"
+ },
+ {
+  "ko": "판이 끝나면 기록이 올라가요",
+  "en": "Scores post after each round"
+ },
+ {
+  "ko": " · %s명",
+  "en": " · %s players"
+ },
+ {
+  "ko": "랭킹 참여와 상관없이 모두의 수예요 · 30분마다 새로 고쳐요",
+  "en": "Counts all players · Refreshes every 30 min"
+ },
+ {
+  "ko": "내 순위 %s위",
+  "en": "My rank #%s"
+ },
+ {
+  "ko": "참여하기",
+  "en": "Join"
+ },
+ {
+  "ko": "올리기",
+  "en": "Post"
+ },
+ {
+  "ko": "전체 순위",
+  "en": "All ranks"
+ },
+ {
+  "ko": "상위 100위",
+  "en": "Top 100"
+ },
+ {
+  "ko": "불러오는 중이에요",
+  "en": "Loading…"
+ },
+ {
+  "ko": "아직 올라온 기록이 없어요",
+  "en": "No scores posted yet"
+ },
+ {
+  "ko": "받지 못했어요",
+  "en": "Load error"
+ },
+ {
+  "ko": "아직 모은 통계가 없어요",
+  "en": "No stats yet"
+ },
+ {
+  "ko": "지난 주",
+  "en": "Last week"
+ },
+ {
+  "ko": "순위표를 받지 못했어요 · 잠시 뒤에 다시 열어 주세요",
+  "en": "Can't load ranks · Try again soon"
+ },
+ {
+  "ko": "서버에 닿지 못해 지난 순위표를 보여 줘요",
+  "en": "Server offline · Showing saved ranks"
+ },
+ {
+  "ko": "올리는 중이에요",
+  "en": "Posting…"
+ },
+ {
+  "ko": "올렸어요",
+  "en": "Posted"
+ },
+ {
+  "ko": "코드로 되찾기",
+  "en": "Use Code"
+ },
+ {
+  "ko": "닉네임 정하기",
+  "en": "Pick Nickname"
+ }
+]

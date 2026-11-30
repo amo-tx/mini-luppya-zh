@@ -1,0 +1,36 @@
+# WorkBuddy 工作数据
+.workbuddy/
+
+# 第三方工具链（Godot 编辑器 / GDRE，均可官方下载，体积大）
+tools/
+
+# Node 依赖（npm install 可恢复）
+node_modules/
+
+# 构建中间产物
+*.blob
+classes_patched.dex
+classes_orig.dex
+gdc/
+dec/
+*.idsig
+
+# Windows EXE（超 GitHub 100MB 限制，成品见 Release 或本地 dist/）
+*.exe
+
+# 签名密钥（敏感，不入库）
+*.keystore
+*.jks
+
+# 浏览器调试 profile 与日志
+.v7_profile*
+.frame_profile*
+.pf*/
+*.log
+
+# Godot 缓存
+.godot/
+
+# 系统杂项
+__pycache__/
+Thumbs.db

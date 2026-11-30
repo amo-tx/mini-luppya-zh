@@ -1,0 +1,1752 @@
+[
+  {
+    "ko": "옛 보상 → 고구마 +%s",
+    "en": "Old rewards → Potatoes +%s",
+    "zh": "旧奖励 → 红薯 +%s"
+  },
+  {
+    "ko": "엔딩! Lv.%s 달성",
+    "en": "The End! Reached Lv.%s",
+    "zh": "通关！达成 Lv.%s"
+  },
+  {
+    "ko": "최대 레벨",
+    "en": "Max level",
+    "zh": "满级"
+  },
+  {
+    "ko": "%d/%d 모음!",
+    "en": "%d/%d collected!",
+    "zh": "已收集 %d/%d！"
+  },
+  {
+    "ko": " (%d%% 확률로 +%d)",
+    "en": " (%d%% chance of +%d)",
+    "zh": " (%d%% 概率 +%d)"
+  },
+  {
+    "ko": "%s 동안 도와줘 루뺘 고구마 ×%s",
+    "en": "%s: Helpers' Potatoes ×%s",
+    "zh": "%s：帮手红薯 ×%s"
+  },
+  {
+    "ko": "별똥 고구마 %d개! 누르면 고구마",
+    "en": "Potato meteors ×%d! Tap for Potatoes",
+    "zh": "红薯流星 ×%d！点按得红薯"
+  },
+  {
+    "ko": "%s 동안 레어 루뺘 %s배 자주",
+    "en": "For %s: Rare Luppya rate ×%s",
+    "zh": "%s：稀有露帕出现率 ×%s"
+  },
+  {
+    "ko": "%s 동안 누름 고구마 ×%s",
+    "en": "%s: Potatoes per tap ×%s",
+    "zh": "%s：每次点按红薯 ×%s"
+  },
+  {
+    "ko": "고구마 +%s",
+    "en": "Potatoes +%s",
+    "zh": "红薯 +%s"
+  },
+  {
+    "ko": "다음에 꺼 둔 동안 고구마 ×%s",
+    "en": "Next time away: Potatoes ×%s",
+    "zh": "下次离线：红薯 ×%s"
+  },
+  {
+    "ko": "%s 동안 대박 확률 %s%%",
+    "en": "For %s: Jackpot chance %s%%",
+    "zh": "%s：头奖概率 %s%%"
+  },
+  {
+    "ko": "레벨 +%d%s",
+    "en": "Level +%d%s",
+    "zh": "等级 +%d%s"
+  },
+  {
+    "ko": "%s 동안 저절로 누름",
+    "en": "Auto-tap for %s",
+    "zh": "%s 内自动点按"
+  },
+  {
+    "ko": "다음 미니게임 고구마 ×%s",
+    "en": "Next minigame Potatoes ×%s",
+    "zh": "下局小游戏红薯 ×%s"
+  },
+  {
+    "ko": "%s 동안 모든 값 -%s%%",
+    "en": "For %s: all prices -%s%%",
+    "zh": "%s：所有价格 -%s%%"
+  },
+  {
+    "ko": "%s 동안 피버",
+    "en": "Fever for %s",
+    "zh": "%s 内狂热"
+  },
+  {
+    "ko": "환생 포인트 +%d%s",
+    "en": "Rebirth points +%d%s",
+    "zh": "转生点数 +%d%s"
+  },
+  {
+    "ko": "%s 동안 누름 · 도와줘 고구마 ×%s",
+    "en": "%s: Tap & Helper Potatoes ×%s",
+    "zh": "%s：点按与帮手红薯 ×%s"
+  },
+  {
+    "ko": "광고 피버 ×%s!",
+    "en": "Ad Fever ×%s!",
+    "zh": "广告狂热 ×%s！"
+  },
+  {
+    "ko": "광고 피버 끝",
+    "en": "Ad Fever over",
+    "zh": "广告狂热结束"
+  },
+  {
+    "ko": "피버 끝",
+    "en": "Fever over",
+    "zh": "狂热结束"
+  },
+  {
+    "ko": "광고 피버 ×%s %s",
+    "en": "Ad Fever ×%s %s",
+    "zh": "广告狂热 ×%s %s"
+  },
+  {
+    "ko": "%s %d개",
+    "en": "%s ×%d",
+    "zh": "%s ×%d"
+  },
+  {
+    "ko": "%s ×%s 대기",
+    "en": "%s ×%s ready",
+    "zh": "%s ×%s 就绪"
+  },
+  {
+    "ko": " %d번",
+    "en": " ×%d",
+    "zh": " ×%d"
+  },
+  {
+    "ko": "광고 피버",
+    "en": "Ad Fever",
+    "zh": "广告狂热"
+  },
+  {
+    "ko": "누름 · 도와줘 루뺘 고구마 ×%s · 남은 시간 %s",
+    "en": "Tap & Helper Potatoes ×%s · %s left",
+    "zh": "点按与帮手红薯 ×%s · 剩余 %s"
+  },
+  {
+    "ko": "도와줘 루뺘 고구마 ×%s",
+    "en": "Helper Potatoes ×%s",
+    "zh": "帮手红薯 ×%s"
+  },
+  {
+    "ko": "떨어지는 별똥 고구마를 누르면 고구마 · 남은 %d개",
+    "en": "Tap potato meteors for Potatoes · %d left",
+    "zh": "点红薯流星得红薯 · 剩 %d 个"
+  },
+  {
+    "ko": "레어 루뺘가 %s배 자주 나옴",
+    "en": "Rare Luppya spawn %s× as often",
+    "zh": "稀有露帕出现频率 ×%s"
+  },
+  {
+    "ko": "누름 고구마 ×%s",
+    "en": "Tap yield ×%s",
+    "zh": "点按红薯 ×%s"
+  },
+  {
+    "ko": "대박 확률 %s%%",
+    "en": "Jackpot chance %s%%",
+    "zh": "头奖概率 %s%%"
+  },
+  {
+    "ko": "1초에 %s번 저절로 누름",
+    "en": "Auto-taps %s times a second",
+    "zh": "每秒自动点按 %s 次"
+  },
+  {
+    "ko": "모든 값 -%s%%",
+    "en": "All prices -%s%%",
+    "zh": "所有价格 -%s%%"
+  },
+  {
+    "ko": "누름 · 도와줘 루뺘 고구마 ×%s",
+    "en": "Tap & Helper Potatoes ×%s",
+    "zh": "点按与帮手红薯 ×%s"
+  },
+  {
+    "ko": "다음에 꺼 둔 동안 고구마 ×%s · %d번 남음",
+    "en": "Next time away: Potatoes ×%s · %d left",
+    "zh": "下次离线：红薯 ×%s · 剩 %d 次"
+  },
+  {
+    "ko": "다음 미니게임 한 판 고구마 ×%s · %d번 남음",
+    "en": "Next minigame: Potatoes ×%s · %d left",
+    "zh": "下局小游戏：红薯 ×%s · 剩 %d 次"
+  },
+  {
+    "ko": "%s · 남은 시간 %s",
+    "en": "%s · %s left",
+    "zh": "%s · 剩余 %s"
+  },
+  {
+    "ko": "%d초",
+    "en": "%ds",
+    "zh": "%d秒"
+  },
+  {
+    "ko": "한 명마다 아래 친구 +%s%%",
+    "en": "Friends below: +%s%% each",
+    "zh": "下方好友：每个 +%s%%"
+  },
+  {
+    "ko": "위 친구 덕 +%s%%",
+    "en": "Bonus from above +%s%%",
+    "zh": "上方好友加成 +%s%%"
+  },
+  {
+    "ko": "친구 모두 %s명 되면 고구마 ×%s · 가장 적은 친구 %s명",
+    "en": "All at %s: Potatoes ×%s · Lowest count %s",
+    "zh": "全达 %s：红薯 ×%s · 最少 %s"
+  },
+  {
+    "ko": " · 지금 ×%s",
+    "en": " · now ×%s",
+    "zh": " · 当前 ×%s"
+  },
+  {
+    "ko": "%s명 되면 고구마 ×%s",
+    "en": "At %s: potatoes ×%s",
+    "zh": "达 %s：红薯 ×%s"
+  },
+  {
+    "ko": "모두 %s명! 고구마 ×%s",
+    "en": "All at %s! Potatoes ×%s",
+    "zh": "全达 %s！红薯 ×%s"
+  },
+  {
+    "ko": "%s명 달성! 고구마 ×%s",
+    "en": "Reached %s! Potatoes ×%s",
+    "zh": "达成 %s！红薯 ×%s"
+  },
+  {
+    "ko": "%s명",
+    "en": "×%s",
+    "zh": "×%s"
+  },
+  {
+    "ko": "모두 %s명  ×%s",
+    "en": "All at %s  ×%s",
+    "zh": "全达 %s  ×%s"
+  },
+  {
+    "ko": "  ·  지금 ×%s",
+    "en": "  ·  now ×%s",
+    "zh": "  ·  当前 ×%s"
+  },
+  {
+    "ko": "10번씩",
+    "en": "×10",
+    "zh": "×10"
+  },
+  {
+    "ko": "1번씩",
+    "en": "×1",
+    "zh": "×1"
+  },
+  {
+    "ko": "도와줘 루뺘",
+    "en": "Helpers",
+    "zh": "帮帮露帕"
+  },
+  {
+    "ko": "모두 초당 고구마 +%s",
+    "en": "All: +%s Potatoes/s",
+    "zh": "全体：每秒 +%s 红薯"
+  },
+  {
+    "ko": "초당 +%s",
+    "en": "+%s/s",
+    "zh": "+%s/秒"
+  },
+  {
+    "ko": "한 명 +%s",
+    "en": "each +%s",
+    "zh": "每个 +%s"
+  },
+  {
+    "ko": "%s명  ×%s",
+    "en": "%s  ×%s",
+    "zh": "%s  ×%s"
+  },
+  {
+    "ko": "꺼 둔 동안도 일해요 · 최대 %s시간",
+    "en": "They work while you're away · up to %sh",
+    "zh": "离线时也干活 · 最多 %s 小时"
+  },
+  {
+    "ko": "닫기",
+    "en": "Close",
+    "zh": "关闭"
+  },
+  {
+    "ko": "행운 %s",
+    "en": "Luck %s",
+    "zh": "幸运 %s"
+  },
+  {
+    "ko": "지금 ×%s",
+    "en": "now ×%s",
+    "zh": "当前 ×%s"
+  },
+  {
+    "ko": "지금 %s%%",
+    "en": "now %s%%",
+    "zh": "当前 %s%%"
+  },
+  {
+    "ko": "누를 때 고구마 ×%s",
+    "en": "Potatoes per tap ×%s",
+    "zh": "每次点按红薯 ×%s"
+  },
+  {
+    "ko": "누를 때 초당 고구마의 %s%%를 더",
+    "en": "Taps add %s%% of potatoes/s",
+    "zh": "点按附加每秒红薯的 %s%%"
+  },
+  {
+    "ko": "피버 · 대박 · 레어 확률 +%s%%",
+    "en": "Fever · Jackpot · Rare chance +%s%%",
+    "zh": "狂热 · 头奖 · 稀有概率 +%s%%"
+  },
+  {
+    "ko": "피버 동안 고구마 ×%s",
+    "en": "Potatoes ×%s during Fever",
+    "zh": "狂热期间红薯 ×%s"
+  },
+  {
+    "ko": "모으는 고구마 ×%s",
+    "en": "Potatoes earned ×%s",
+    "zh": "获得红薯 ×%s"
+  },
+  {
+    "ko": "%d/%d단계 · 다 배움",
+    "en": "Tier %d/%d · maxed",
+    "zh": "阶 %d/%d · 已满"
+  },
+  {
+    "ko": "%s단계",
+    "en": "Tier %s",
+    "zh": "阶 %s"
+  },
+  {
+    "ko": "%d/%d단계",
+    "en": "Tier %d/%d",
+    "zh": "阶 %d/%d"
+  },
+  {
+    "ko": "%s명 되면 열림 · 지금 %s명",
+    "en": "Unlocks at %s · now %s",
+    "zh": "达 %s 解锁 · 现有 %s"
+  },
+  {
+    "ko": "Lv.%s 되면 열림",
+    "en": "Unlocks at Lv.%s",
+    "zh": "Lv.%s 解锁"
+  },
+  {
+    "ko": "도와줘 루뺘 모두 %s명 되면 열림",
+    "en": "Unlocks at %s Helpers total",
+    "zh": "帮手总数达 %s 解锁"
+  },
+  {
+    "ko": "쓰는 중",
+    "en": "In use",
+    "zh": "使用中"
+  },
+  {
+    "ko": "고르기",
+    "en": "Select",
+    "zh": "选择"
+  },
+  {
+    "ko": "키우기에서도 %s",
+    "en": "In Grow too: %s",
+    "zh": "养成中也生效：%s"
+  },
+  {
+    "ko": "켬",
+    "en": "On",
+    "zh": "开"
+  },
+  {
+    "ko": "끔",
+    "en": "Off",
+    "zh": "关"
+  },
+  {
+    "ko": "강화",
+    "en": "Upgrades",
+    "zh": "强化"
+  },
+  {
+    "ko": "꾸미기",
+    "en": "Styles",
+    "zh": "外观"
+  },
+  {
+    "ko": "별의 소리는 잡아라! 루뺘! 에서 모아요",
+    "en": "Earn Star Song in Catch Luppya!",
+    "zh": "在《抓露帕！》中获得星之歌！"
+  },
+  {
+    "ko": "한 번 누르면 +%s · 초당 +%s",
+    "en": "+%s per tap · +%s/s",
+    "zh": "每次点按 +%s · 每秒 +%s"
+  },
+  {
+    "ko": "최대",
+    "en": "Max",
+    "zh": "最大"
+  },
+  {
+    "ko": "언어 (Language)",
+    "en": "Language",
+    "zh": "语言"
+  },
+  {
+    "ko": "확인",
+    "en": "OK",
+    "zh": "确定"
+  },
+  {
+    "ko": "피버 타임!",
+    "en": "Fever Time!",
+    "zh": "狂热时间！"
+  },
+  {
+    "ko": "고구마 ×%s",
+    "en": "Potatoes ×%s",
+    "zh": "红薯 ×%s"
+  },
+  {
+    "ko": "고구마 주기",
+    "en": "Feed",
+    "zh": "喂食"
+  },
+  {
+    "ko": "업적",
+    "en": "Trophies",
+    "zh": "成就"
+  },
+  {
+    "ko": "환생",
+    "en": "Rebirth",
+    "zh": "转生"
+  },
+  {
+    "ko": "미니게임",
+    "en": "Minigames",
+    "zh": "小游戏"
+  },
+  {
+    "ko": "만든 이",
+    "en": "Credits",
+    "zh": "制作人员"
+  },
+  {
+    "ko": "고지 전문",
+    "en": "Notices",
+    "zh": "公告"
+  },
+  {
+    "ko": "모든 기록을 지울까요?",
+    "en": "Erase all progress?",
+    "zh": "要清除所有进度吗？"
+  },
+  {
+    "ko": "고구마 · 별의 소리 · 내 루뺘 · 도와줘 루뺘 · 강화",
+    "en": "Potatoes · Star Song · your Luppya · Helpers · Upgrades",
+    "zh": "红薯 · 星之歌 · 你的露帕 · 帮帮露帕 · 强化"
+  },
+  {
+    "ko": "꾸미기 · 도감 · 업적 · 환생 · 기록 · 설정도 처음으로",
+    "en": "Styles · collection · Trophies · Rebirth · records · settings reset too",
+    "zh": "外观 · 图鉴 · 成就 · 转生 · 记录 · 设置也会重置"
+  },
+  {
+    "ko": "되돌릴 수 없어요",
+    "en": "This can't be undone",
+    "zh": "无法撤销"
+  },
+  {
+    "ko": "초기화",
+    "en": "Reset",
+    "zh": "重置"
+  },
+  {
+    "ko": "취소",
+    "en": "Cancel",
+    "zh": "取消"
+  },
+  {
+    "ko": "지금 그만두면 고구마 +%s · 별의 소리 +%s",
+    "en": "Quit now: Potatoes +%s · Star Song +%s",
+    "zh": "现在退出：红薯 +%s · 星之歌 +%s"
+  },
+  {
+    "ko": "계속하기",
+    "en": "Continue",
+    "zh": "继续"
+  },
+  {
+    "ko": "멈춤",
+    "en": "Paused",
+    "zh": "已暂停"
+  },
+  {
+    "ko": "설정",
+    "en": "Settings",
+    "zh": "设置"
+  },
+  {
+    "ko": "랭킹 관리",
+    "en": "Ranking",
+    "zh": "排行榜"
+  },
+  {
+    "ko": "랭킹",
+    "en": "Ranking",
+    "zh": "排行榜"
+  },
+  {
+    "ko": "작가 소개",
+    "en": "Artist",
+    "zh": "画师"
+  },
+  {
+    "ko": "게임 코드",
+    "en": "Game code",
+    "zh": "游戏码"
+  },
+  {
+    "ko": "게임 초기화",
+    "en": "Reset game",
+    "zh": "重置游戏"
+  },
+  {
+    "ko": "이번 판에 고른 단련",
+    "en": "Perks this round",
+    "zh": "本局加成"
+  },
+  {
+    "ko": "프레임",
+    "en": "Frame rate",
+    "zh": "帧率"
+  },
+  {
+    "ko": "진동",
+    "en": "Vibration",
+    "zh": "震动"
+  },
+  {
+    "ko": "다시 하기",
+    "en": "Retry",
+    "zh": "再来一次"
+  },
+  {
+    "ko": "그만두기",
+    "en": "Quit",
+    "zh": "退出"
+  },
+  {
+    "ko": "메인으로",
+    "en": "Main menu",
+    "zh": "主菜单"
+  },
+  {
+    "ko": "이어 하기",
+    "en": "Resume",
+    "zh": "继续游戏"
+  },
+  {
+    "ko": "루뺘를 그린 작가님",
+    "en": "Luppya's artist",
+    "zh": "露帕的画师"
+  },
+  {
+    "ko": "작가님 트위터 보러 가기",
+    "en": "Visit the artist's Twitter",
+    "zh": "查看画师的推特"
+  },
+  {
+    "ko": "업적 달성!",
+    "en": "Trophy unlocked!",
+    "zh": "成就解锁！"
+  },
+  {
+    "ko": "루뺘를 눌러 시작!",
+    "en": "Tap Luppya to start!",
+    "zh": "点露帕开始！"
+  },
+  {
+    "ko": "여기서 언어를 바꿀 수 있어요!",
+    "en": "Pick your language here!",
+    "zh": "在这里选择语言！"
+  },
+  {
+    "ko": "줍줍 루뺘",
+    "en": "Picker Luppya",
+    "zh": "拾取露帕"
+  },
+  {
+    "ko": "호미 루뺘",
+    "en": "Hoe Luppya",
+    "zh": "锄头露帕"
+  },
+  {
+    "ko": "곡괭이 루뺘",
+    "en": "Pickaxe Luppya",
+    "zh": "镐子露帕"
+  },
+  {
+    "ko": "눈밭 루뺘",
+    "en": "Snowfield Luppya",
+    "zh": "雪地露帕"
+  },
+  {
+    "ko": "밭주인 루뺘",
+    "en": "Farmer Luppya",
+    "zh": "农夫露帕"
+  },
+  {
+    "ko": "떨어진 고구마를 하나하나 주워 와요",
+    "en": "Picks up fallen potatoes one by one",
+    "zh": "一个个捡起掉落的红薯"
+  },
+  {
+    "ko": "호미로 김을 매 고구마를 더 거둬요",
+    "en": "Weeds the field for a bigger harvest",
+    "zh": "除草让红薯丰收"
+  },
+  {
+    "ko": "곡괭이로 고구마를 한 번에 캐요",
+    "en": "Digs up potatoes in one swing",
+    "zh": "一锄挖出红薯"
+  },
+  {
+    "ko": "눈 덮인 밭에서도 고구마를 캐요",
+    "en": "Digs up potatoes in the snow",
+    "zh": "在雪地里挖红薯"
+  },
+  {
+    "ko": "밭 하나를 통째로 맡아 돌봐요",
+    "en": "Looks after a whole field",
+    "zh": "照看整片田地"
+  },
+  {
+    "ko": "손끝 힘",
+    "en": "Finger Power",
+    "zh": "指尖之力"
+  },
+  {
+    "ko": "손끝 마법",
+    "en": "Finger Magic",
+    "zh": "指尖魔法"
+  },
+  {
+    "ko": "행운",
+    "en": "Luck",
+    "zh": "幸运"
+  },
+  {
+    "ko": "피버",
+    "en": "Fever",
+    "zh": "狂热"
+  },
+  {
+    "ko": "달밤 일꾼",
+    "en": "Moonlight Shift",
+    "zh": "月夜打工"
+  },
+  {
+    "ko": "유성우",
+    "en": "Meteor Shower",
+    "zh": "流星雨"
+  },
+  {
+    "ko": "느긋한 오후",
+    "en": "Lazy Afternoon",
+    "zh": "悠闲午后"
+  },
+  {
+    "ko": "불꽃 손끝",
+    "en": "Blazing Fingers",
+    "zh": "炽热指尖"
+  },
+  {
+    "ko": "월급날",
+    "en": "Payday",
+    "zh": "发薪日"
+  },
+  {
+    "ko": "꿀잠",
+    "en": "Sweet Dreams",
+    "zh": "甜甜好梦"
+  },
+  {
+    "ko": "우승",
+    "en": "Champion",
+    "zh": "冠军"
+  },
+  {
+    "ko": "사탕 줄래?",
+    "en": "Candy, Please?",
+    "zh": "想要糖果？"
+  },
+  {
+    "ko": "황금 고구마",
+    "en": "Golden Potato",
+    "zh": "黄金红薯"
+  },
+  {
+    "ko": "자동 낚시",
+    "en": "Auto Fishing",
+    "zh": "自动钓鱼"
+  },
+  {
+    "ko": "소풍",
+    "en": "Picnic",
+    "zh": "野餐"
+  },
+  {
+    "ko": "배부른 할인",
+    "en": "Full-Belly Sale",
+    "zh": "饱肚特惠"
+  },
+  {
+    "ko": "고구마 이불",
+    "en": "Potato Blanket",
+    "zh": "红薯被子"
+  },
+  {
+    "ko": "보물 바구니",
+    "en": "Treasure Basket",
+    "zh": "宝物篮子"
+  },
+  {
+    "ko": "최고야!",
+    "en": "You're the Best!",
+    "zh": "你最棒！"
+  },
+  {
+    "ko": "반짝 손끝",
+    "en": "Sparkle Tap",
+    "zh": "闪亮点按"
+  },
+  {
+    "ko": "하얀 반짝이가 튀어요",
+    "en": "White sparkles pop out",
+    "zh": "迸出白色闪光"
+  },
+  {
+    "ko": "하트",
+    "en": "Hearts",
+    "zh": "爱心"
+  },
+  {
+    "ko": "분홍 하트가 퐁퐁",
+    "en": "Pink hearts pop!",
+    "zh": "粉色爱心蹦出来！"
+  },
+  {
+    "ko": "별가루",
+    "en": "Stardust",
+    "zh": "星尘"
+  },
+  {
+    "ko": "노란 별이 흩어져요",
+    "en": "Yellow stars scatter",
+    "zh": "黄色星星洒落"
+  },
+  {
+    "ko": "꽃잎",
+    "en": "Petals",
+    "zh": "花瓣"
+  },
+  {
+    "ko": "꽃잎이 팔랑팔랑 내려요",
+    "en": "Petals flutter down",
+    "zh": "花瓣飘飘落下"
+  },
+  {
+    "ko": "무지개",
+    "en": "Rainbow",
+    "zh": "彩虹"
+  },
+  {
+    "ko": "일곱 빛 반짝이",
+    "en": "Rainbow sparkles",
+    "zh": "彩虹闪光"
+  },
+  {
+    "ko": "불꽃놀이",
+    "en": "Fireworks",
+    "zh": "烟花"
+  },
+  {
+    "ko": "잡을 때마다 불꽃이 팡",
+    "en": "Fireworks burst on every catch",
+    "zh": "每次抓到都放烟花"
+  },
+  {
+    "ko": "꽃다발",
+    "en": "Bouquet",
+    "zh": "花束"
+  },
+  {
+    "ko": "꽃송이가 활짝",
+    "en": "Flowers burst into bloom",
+    "zh": "花朵齐齐绽放"
+  },
+  {
+    "ko": "황금 별빛",
+    "en": "Golden Starlight",
+    "zh": "金色星光"
+  },
+  {
+    "ko": "금빛 별이 반짝반짝",
+    "en": "Golden stars twinkle",
+    "zh": "金色星星闪闪发光"
+  },
+  {
+    "ko": "제작",
+    "en": "Made by",
+    "zh": "制作"
+  },
+  {
+    "ko": "루뺘 그림",
+    "en": "Luppya art",
+    "zh": "露帕绘画"
+  },
+  {
+    "ko": "시작 화면 곡",
+    "en": "Title music",
+    "zh": "标题音乐"
+  },
+  {
+    "ko": "효과음 일부",
+    "en": "Some sound effects",
+    "zh": "部分音效"
+  },
+  {
+    "ko": "글꼴",
+    "en": "Fonts",
+    "zh": "字体"
+  },
+  {
+    "ko": "엔진",
+    "en": "Engine",
+    "zh": "引擎"
+  },
+  {
+    "ko": "주아 · Pretendard (OFL)",
+    "en": "Jua · Pretendard (OFL)",
+    "zh": "Jua · Pretendard（OFL）"
+  },
+  {
+    "ko": "게임 속 귀여운 루뺘는 모두",
+    "en": "All the cute Luppya here",
+    "zh": "这里所有可爱的露帕"
+  },
+  {
+    "ko": "모냐미 작가님의 그림이에요!",
+    "en": "are drawn by Monyami!",
+    "zh": "都由 Monyami 绘制！"
+  },
+  {
+    "ko": "모냐미",
+    "en": "Monyami",
+    "zh": "Monyami"
+  },
+  {
+    "ko": "게임 코드를 적어 두세요",
+    "en": "Write down your game code",
+    "zh": "记下你的游戏码"
+  },
+  {
+    "ko": "저장이 날아가도 이 코드로 되찾을 수 있어요",
+    "en": "Lost your save? Use this code to get it back",
+    "zh": "存档丢了？用这个码找回"
+  },
+  {
+    "ko": "설정 → 게임 코드에서 언제든 다시 볼 수 있어요",
+    "en": "Find it anytime in Settings → Game code",
+    "zh": "随时在设置 → 游戏码中查看"
+  },
+  {
+    "ko": "복사",
+    "en": "Copy",
+    "zh": "复制"
+  },
+  {
+    "ko": "복사했어요",
+    "en": "Copied",
+    "zh": "已复制"
+  },
+  {
+    "ko": "배경음",
+    "en": "Music",
+    "zh": "音乐"
+  },
+  {
+    "ko": "효과음",
+    "en": "Sound",
+    "zh": "音效"
+  },
+  {
+    "ko": "처음부터 다시 할까요?",
+    "en": "Start over?",
+    "zh": "要重新开始吗？"
+  },
+  {
+    "ko": "판을 그만둘까요?",
+    "en": "Quit this round?",
+    "zh": "要退出本局吗？"
+  },
+  {
+    "ko": "메인으로 갈까요?",
+    "en": "Go to the main menu?",
+    "zh": "要回主菜单吗？"
+  },
+  {
+    "ko": "없어진 상점 줄 → 환생 포인트 +%s",
+    "en": "Removed shop items → Rebirth points +%s",
+    "zh": "移除商店物品 → 转生点数 +%s"
+  },
+  {
+    "ko": "도감 보상! 별의 소리 +%s",
+    "en": "Collection reward! Star Song +%s",
+    "zh": "图鉴奖励！星之歌 +%s"
+  },
+  {
+    "ko": "무한 모드",
+    "en": "Endless",
+    "zh": "无限模式"
+  },
+  {
+    "ko": "대박! +%s",
+    "en": "Jackpot! +%s",
+    "zh": "头奖！+%s"
+  },
+  {
+    "ko": "새 모습!",
+    "en": "New look!",
+    "zh": "新造型！"
+  },
+  {
+    "ko": "고구마",
+    "en": "Potatoes",
+    "zh": "红薯"
+  },
+  {
+    "ko": "영구 고구마",
+    "en": "Permanent Potatoes",
+    "zh": "永久红薯"
+  },
+  {
+    "ko": "+%d번",
+    "en": "+%d uses",
+    "zh": "+%d 次"
+  },
+  {
+    "ko": "캐기 권",
+    "en": "Dig Ticket",
+    "zh": "挖掘券"
+  },
+  {
+    "ko": "+%d장",
+    "en": "+%d tickets",
+    "zh": "+%d 张"
+  },
+  {
+    "ko": "완주 덤 %s번",
+    "en": "Extra reward ×%s",
+    "zh": "额外奖励 ×%s"
+  },
+  {
+    "ko": "%d~%d칸 열림!",
+    "en": "Tiers %d–%d unlocked!",
+    "zh": "第 %d–%d 阶解锁！"
+  },
+  {
+    "ko": "새 칸 %d개",
+    "en": "%d new tiers",
+    "zh": "新增 %d 阶"
+  },
+  {
+    "ko": "%d칸 히든 보상",
+    "en": "Tier %d secret reward",
+    "zh": "第 %d 阶隐藏奖励"
+  },
+  {
+    "ko": "고구마 +%s%%",
+    "en": "Potatoes +%s%%",
+    "zh": "红薯 +%s%%"
+  },
+  {
+    "ko": "패스 +%s점",
+    "en": "Pass +%s pts",
+    "zh": "通行证 +%s 点"
+  },
+  {
+    "ko": "패스 %s칸 달성!",
+    "en": "Pass tier %s reached!",
+    "zh": "通行证第 %s 阶达成！"
+  },
+  {
+    "ko": "할수록 루뺘패스 점수 · 신기록이면 +%d점",
+    "en": "Earn Luppya Pass points · New best: +%d pts",
+    "zh": "获得露帕通行证点数 · 新纪录：+%d 点"
+  },
+  {
+    "ko": "루뺘패스 %s칸",
+    "en": "Luppya Pass tier %s",
+    "zh": "露帕通行证第 %s 阶"
+  },
+  {
+    "ko": "받기 %s",
+    "en": "Claim %s",
+    "zh": "领取 %s"
+  },
+  {
+    "ko": "받기!",
+    "en": "Claim!",
+    "zh": "领取！"
+  },
+  {
+    "ko": "고구마 %s",
+    "en": "Potatoes %s",
+    "zh": "红薯 %s"
+  },
+  {
+    "ko": "영구 고구마 +%s%%",
+    "en": "Permanent Potatoes +%s%%",
+    "zh": "永久红薯 +%s%%"
+  },
+  {
+    "ko": "소풍 1번",
+    "en": "Picnic ×1",
+    "zh": "野餐 ×1"
+  },
+  {
+    "ko": "꿀잠 1번",
+    "en": "Sweet Dreams ×1",
+    "zh": "甜甜好梦 ×1"
+  },
+  {
+    "ko": "캐기 권 1장",
+    "en": "Dig Ticket ×1",
+    "zh": "挖掘券 ×1"
+  },
+  {
+    "ko": "루뺘패스",
+    "en": "Luppya Pass",
+    "zh": "露帕通行证"
+  },
+  {
+    "ko": "다음 보상 · %d칸",
+    "en": "Next reward · Tier %d",
+    "zh": "下一奖励 · 第 %d 阶"
+  },
+  {
+    "ko": "%d점 더!",
+    "en": "%d pts to go!",
+    "zh": "还差 %d 点！"
+  },
+  {
+    "ko": "받은 보상 · %d칸",
+    "en": "Claimed · Tier %d",
+    "zh": "已领取 · 第 %d 阶"
+  },
+  {
+    "ko": "받았어요",
+    "en": "Claimed",
+    "zh": "已领取"
+  },
+  {
+    "ko": "%d칸 보상",
+    "en": "Tier %d reward",
+    "zh": "第 %d 阶奖励"
+  },
+  {
+    "ko": "%s점 더",
+    "en": "%s pts to go",
+    "zh": "还差 %s 点"
+  },
+  {
+    "ko": "받을 보상 %s개!",
+    "en": "%s rewards to claim!",
+    "zh": "有 %s 个奖励可领！"
+  },
+  {
+    "ko": "완주 덤 고구마",
+    "en": "Extra Potatoes",
+    "zh": "额外红薯"
+  },
+  {
+    "ko": "완주! · %d점마다 덤",
+    "en": "Done! · Bonus per %d pts",
+    "zh": "完成！· 每 %d 点奖励"
+  },
+  {
+    "ko": "덤 %s번",
+    "en": "Bonus ×%s",
+    "zh": "奖励 ×%s"
+  },
+  {
+    "ko": "받았어요!",
+    "en": "Claimed!",
+    "zh": "已领取！"
+  },
+  {
+    "ko": "받는 중…",
+    "en": "Claiming…",
+    "zh": "领取中…"
+  },
+  {
+    "ko": "완주 덤",
+    "en": "Extra reward",
+    "zh": "额外奖励"
+  },
+  {
+    "ko": "히든 보상",
+    "en": "Secret reward",
+    "zh": "隐藏奖励"
+  },
+  {
+    "ko": "미니게임을 할수록 채워져요 · 초기화 없음",
+    "en": "Earn Pass points in minigames · No reset",
+    "zh": "玩小游戏获得通行证点数 · 不重置"
+  },
+  {
+    "ko": "받은 칸 %d / %d",
+    "en": "Tiers claimed %d / %d",
+    "zh": "已领 %d / %d 阶"
+  },
+  {
+    "ko": "완주 뒤 덤 · %d점마다 고구마",
+    "en": "After the pass · Potatoes every %d pts",
+    "zh": "通行证之后 · 每 %d 点得红薯"
+  },
+  {
+    "ko": "누르면 바로 보기",
+    "en": "Tap to view",
+    "zh": "点击查看"
+  },
+  {
+    "ko": "%s칸!",
+    "en": "Tier %s!",
+    "zh": "第 %s 阶！"
+  },
+  {
+    "ko": "히든 보상 발견!",
+    "en": "Secret reward found!",
+    "zh": "发现隐藏奖励！"
+  },
+  {
+    "ko": "히든 보상!",
+    "en": "Secret reward!",
+    "zh": "隐藏奖励！"
+  },
+  {
+    "ko": "이번에 %d칸 · 지금 %s칸",
+    "en": "+%d tiers · Now tier %s",
+    "zh": "+%d 阶 · 当前第 %s 阶"
+  },
+  {
+    "ko": "지금 %s칸",
+    "en": "Now tier %s",
+    "zh": "当前第 %s 阶"
+  },
+  {
+    "ko": "좋아요!",
+    "en": "Nice!",
+    "zh": "好耶！"
+  },
+  {
+    "ko": "출석 고구마",
+    "en": "Check-in Potatoes",
+    "zh": "签到红薯"
+  },
+  {
+    "ko": "대박! 고구마",
+    "en": "Jackpot potatoes!",
+    "zh": "头奖红薯！"
+  },
+  {
+    "ko": "패스",
+    "en": "Pass",
+    "zh": "通行证"
+  },
+  {
+    "ko": "+%d점",
+    "en": "+%d pts",
+    "zh": "+%d 点"
+  },
+  {
+    "ko": "가득 차서 고구마로!",
+    "en": "Full! Potatoes instead!",
+    "zh": "满了！改给红薯！"
+  },
+  {
+    "ko": "소풍 +1",
+    "en": "Picnic +1",
+    "zh": "野餐 +1"
+  },
+  {
+    "ko": "꿀잠 +1",
+    "en": "Sweet Dreams +1",
+    "zh": "甜甜好梦 +1"
+  },
+  {
+    "ko": "다음 비운 동안 고구마 ×%s",
+    "en": "Next time away: Potatoes ×%s",
+    "zh": "下次离线：红薯 ×%s"
+  },
+  {
+    "ko": "패스 +%d",
+    "en": "Pass +%d",
+    "zh": "通行证 +%d"
+  },
+  {
+    "ko": "대박!",
+    "en": "Jackpot!",
+    "zh": "头奖！"
+  },
+  {
+    "ko": "출석 고구마 +%s",
+    "en": "Check-in Potatoes +%s",
+    "zh": "签到红薯 +%s"
+  },
+  {
+    "ko": "밭에 묻힌 여덟 가지",
+    "en": "Eight buried prizes",
+    "zh": "埋着八种奖品"
+  },
+  {
+    "ko": "한 번 더 캐기!",
+    "en": "Dig again!",
+    "zh": "再挖一次！"
+  },
+  {
+    "ko": "출석!",
+    "en": "Check-in!",
+    "zh": "签到！"
+  },
+  {
+    "ko": "%s일 연속",
+    "en": "%s-day streak",
+    "zh": "连续 %s 天"
+  },
+  {
+    "ko": "연속이 끊겼어요 · 내일 오면 다시 ×%s",
+    "en": "Streak lost · Return tomorrow for ×%s",
+    "zh": "连签中断 · 明天回来得 ×%s"
+  },
+  {
+    "ko": "내일도 오면 출석 고구마 ×%s",
+    "en": "Check in tomorrow: Potatoes ×%s",
+    "zh": "明天签到：红薯 ×%s"
+  },
+  {
+    "ko": "받기",
+    "en": "Claim",
+    "zh": "领取"
+  },
+  {
+    "ko": "하나를 골라 캐요!",
+    "en": "Pick a spot to dig!",
+    "zh": "选个地方挖吧！"
+  },
+  {
+    "ko": "어느 보상이든 여덟 가지 중 하나",
+    "en": "One of eight prizes",
+    "zh": "八种奖品之一"
+  },
+  {
+    "ko": "뭐가 나올까…",
+    "en": "What's under here…",
+    "zh": "这里面是什么…"
+  },
+  {
+    "ko": "오늘",
+    "en": "Today",
+    "zh": "今天"
+  },
+  {
+    "ko": "내일",
+    "en": "Tomorrow",
+    "zh": "明天"
+  },
+  {
+    "ko": "영차!",
+    "en": "Heave!",
+    "zh": "嘿哟！"
+  },
+  {
+    "ko": "모든 고구마 +%s%%",
+    "en": "All Potatoes +%s%%",
+    "zh": "所有红薯 +%s%%"
+  },
+  {
+    "ko": "받기 ",
+    "en": "Claim ",
+    "zh": "领取 "
+  },
+  {
+    "ko": "완료",
+    "en": "Done",
+    "zh": "完成"
+  },
+  {
+    "ko": "%s초",
+    "en": "%ss",
+    "zh": "%s秒"
+  },
+  {
+    "ko": "1초 %s번",
+    "en": "%s/s",
+    "zh": "%s/秒"
+  },
+  {
+    "ko": "없음",
+    "en": "None",
+    "zh": "无"
+  },
+  {
+    "ko": "%s초마다",
+    "en": "Every %ss",
+    "zh": "每 %s 秒"
+  },
+  {
+    "ko": "+%s초",
+    "en": "+%ss",
+    "zh": "+%s 秒"
+  },
+  {
+    "ko": "%d번",
+    "en": "%d uses",
+    "zh": "%d 次"
+  },
+  {
+    "ko": "켜짐",
+    "en": "On",
+    "zh": "开"
+  },
+  {
+    "ko": "꺼짐",
+    "en": "Off",
+    "zh": "关"
+  },
+  {
+    "ko": "있음",
+    "en": "Active",
+    "zh": "生效中"
+  },
+  {
+    "ko": "%s시간",
+    "en": "%sh",
+    "zh": "%s 小时"
+  },
+  {
+    "ko": "환생하면 고구마를 들고 시작",
+    "en": "Start Rebirth with Potatoes",
+    "zh": "转生时保留红薯"
+  },
+  {
+    "ko": "도와줘 루뺘 값이 싸져요",
+    "en": "Cheaper Helpers",
+    "zh": "帮手更便宜"
+  },
+  {
+    "ko": "키우기 행운 (강화 행운에 더함)",
+    "en": "Grow luck (+ Luck from Upgrades)",
+    "zh": "养成幸运（叠加强化幸运）"
+  },
+  {
+    "ko": "키우기 피버 고구마 배수",
+    "en": "Grow Fever potato multiplier",
+    "zh": "养成狂热红薯倍数"
+  },
+  {
+    "ko": "키우기 피버가 길어져요",
+    "en": "Longer Grow Fever",
+    "zh": "养成狂热更持久"
+  },
+  {
+    "ko": "대박이 터질 때 고구마 배수",
+    "en": "Jackpot multiplier",
+    "zh": "头奖倍数"
+  },
+  {
+    "ko": "누를 때 얻는 고구마",
+    "en": "Potatoes per tap",
+    "zh": "每次点按红薯"
+  },
+  {
+    "ko": "저절로 눌러 줘요 (고구마만)",
+    "en": "Auto-tap (Potatoes only)",
+    "zh": "自动点按（仅红薯）"
+  },
+  {
+    "ko": "레어 루뺘가 나올 확률",
+    "en": "Rare Luppya chance",
+    "zh": "稀有露帕概率"
+  },
+  {
+    "ko": "별똥 고구마가 떨어지는 사이",
+    "en": "Time between potato meteors",
+    "zh": "红薯流星间隔"
+  },
+  {
+    "ko": "환생하면 이 레벨부터",
+    "en": "Rebirth starting level",
+    "zh": "转生起始等级"
+  },
+  {
+    "ko": "환생 때 받는 환생 포인트",
+    "en": "Rebirth points earned",
+    "zh": "获得转生点数"
+  },
+  {
+    "ko": "광고 피버가 길어져요",
+    "en": "Longer Ad Fever",
+    "zh": "广告狂热更持久"
+  },
+  {
+    "ko": "내려가 · 먹어라 이어하기 판마다",
+    "en": "Dig · Eat: continues per round",
+    "zh": "挖 · 吃：逐局继承"
+  },
+  {
+    "ko": "먹어라 %d단계 뒤부터 빠른 시작",
+    "en": "Eat quick start after Stage %d",
+    "zh": "吃：第 %d 阶段后快速开始"
+  },
+  {
+    "ko": "도와줘 루뺘가 모으는 고구마",
+    "en": "Potatoes from Helpers",
+    "zh": "帮手收集的红薯"
+  },
+  {
+    "ko": "레벨 올리는 값이 싸져요",
+    "en": "Cheaper level-ups",
+    "zh": "升级更便宜"
+  },
+  {
+    "ko": "강화 값이 싸져요",
+    "en": "Cheaper Upgrades",
+    "zh": "强化更便宜"
+  },
+  {
+    "ko": "레어 루뺘 효과 시간",
+    "en": "Rare Luppya duration",
+    "zh": "稀有露帕持续时间"
+  },
+  {
+    "ko": "키우기 피버가 터지는 확률",
+    "en": "Grow Fever chance",
+    "zh": "养成狂热概率"
+  },
+  {
+    "ko": "대박이 터지는 확률",
+    "en": "Jackpot chance",
+    "zh": "头奖概率"
+  },
+  {
+    "ko": "가즈아에서 번 고구마 더",
+    "en": "More Moon potatoes",
+    "zh": "月亮红薯加成"
+  },
+  {
+    "ko": "랭킹 이름이 무지개 빛 (영원히)",
+    "en": "Permanent rainbow rank name",
+    "zh": "永久彩虹排名名"
+  },
+  {
+    "ko": "꺼 둔 동안 일하는 시간",
+    "en": "Offline work time",
+    "zh": "离线工作时长"
+  },
+  {
+    "ko": "받은 환생 포인트 %s · 모든 고구마 +%s%%",
+    "en": "Rebirth points earned %s · All Potatoes +%s%%",
+    "zh": "获得转生点数 %s · 所有红薯 +%s%%"
+  },
+  {
+    "ko": "지금 환생하면",
+    "en": "Rebirth now",
+    "zh": "立即转生"
+  },
+  {
+    "ko": "환생하면",
+    "en": "On Rebirth",
+    "zh": "转生时"
+  },
+  {
+    "ko": "Lv.%s 되면 덤 +%s",
+    "en": "Lv.%s bonus +%s",
+    "zh": "Lv.%s 奖励 +%s"
+  },
+  {
+    "ko": "Lv.%s 되면 환생 · 지금 Lv.%s",
+    "en": "Rebirth at Lv.%s · Now Lv.%s",
+    "zh": "Lv.%s 转生 · 当前 Lv.%s"
+  },
+  {
+    "ko": "환생 %s번 다 채움 · 이제 포인트만",
+    "en": "%s Rebirths complete · Points only",
+    "zh": "已完成 %s 次转生 · 仅得点数"
+  },
+  {
+    "ko": "환생할까요?",
+    "en": "Rebirth?",
+    "zh": "要转生吗？"
+  },
+  {
+    "ko": "받아요",
+    "en": "You get",
+    "zh": "可获得"
+  },
+  {
+    "ko": "모든 고구마",
+    "en": "All Potatoes",
+    "zh": "所有红薯"
+  },
+  {
+    "ko": "환생 수는 %s번 그대로 · 환생 포인트만 받아요",
+    "en": "Rebirth count stays at %s · Earn only Rebirth points",
+    "zh": "转生次数保持 %s · 只获得转生点数"
+  },
+  {
+    "ko": "업적 별 · 루뺘패스 · 미니게임 보상은 그대로",
+    "en": "Keep Trophy stars · Luppya Pass · minigame rewards",
+    "zh": "保留成就星星 · 露帕通行证 · 小游戏奖励"
+  },
+  {
+    "ko": "환생! 환생 포인트 +%s",
+    "en": "Rebirth! Rebirth points +%s",
+    "zh": "转生！转生点数 +%s"
+  },
+  {
+    "ko": "하던 판을 남겨 뒀어요",
+    "en": "Round saved",
+    "zh": "本局已保存"
+  },
+  {
+    "ko": "지금 그만하면 고구마 +%s",
+    "en": "Quit now: Potatoes +%s",
+    "zh": "现在退出：红薯 +%s"
+  },
+  {
+    "ko": "아직 받을 고구마가 없어요",
+    "en": "No Potatoes to claim yet",
+    "zh": "还没有可领取的红薯"
+  },
+  {
+    "ko": "하던 판이 있어요",
+    "en": "Round in progress",
+    "zh": "本局进行中"
+  },
+  {
+    "ko": "%s · %s층",
+    "en": "%s · %s floors",
+    "zh": "%s · %s 层"
+  },
+  {
+    "ko": "%s · %s단계 · %s점",
+    "en": "%s · Stage %s · %s pts",
+    "zh": "%s · 第 %s 关 · %s 点"
+  },
+  {
+    "ko": "%s · %s점",
+    "en": "%s · %s pts",
+    "zh": "%s · %s 点"
+  },
+  {
+    "ko": "그만하면 그때까지 받은 만큼 보상",
+    "en": "Quit to keep your earned rewards",
+    "zh": "退出可保留已获奖励"
+  },
+  {
+    "ko": "그만했어요!",
+    "en": "Round ended!",
+    "zh": "本局结束！"
+  },
+  {
+    "ko": "이번 주",
+    "en": "This week",
+    "zh": "本周"
+  },
+  {
+    "ko": "엔딩 · 가진 고구마",
+    "en": "Ending · Your Potatoes",
+    "zh": "通关 · 你的红薯"
+  },
+  {
+    "ko": "환생 %s",
+    "en": "Rebirth %s",
+    "zh": "第 %s 次转生"
+  },
+  {
+    "ko": "%s점",
+    "en": "%s pts",
+    "zh": "%s 点"
+  },
+  {
+    "ko": "%s층",
+    "en": "%s floors",
+    "zh": "%s 层"
+  },
+  {
+    "ko": "딱 맞음 %s",
+    "en": "Perfect drops %s",
+    "zh": "完美落下 %s"
+  },
+  {
+    "ko": "딱 맞음 —",
+    "en": "Perfect drops —",
+    "zh": "完美落下 —"
+  },
+  {
+    "ko": "깊이 %sm",
+    "en": "Depth %sm",
+    "zh": "深度 %sm"
+  },
+  {
+    "ko": "참여하면 내 기록도 순위에 올라가요",
+    "en": "Join to post your scores",
+    "zh": "参与后上传你的纪录"
+  },
+  {
+    "ko": "올릴 기록이 기다리는 중이에요",
+    "en": "Scores ready to post",
+    "zh": "纪录等待上传"
+  },
+  {
+    "ko": "[올리기]를 누르면 순위에 올라가요",
+    "en": "Tap [Post] to post your score",
+    "zh": "点【上传】上传纪录"
+  },
+  {
+    "ko": "키우기 기록은 5분마다 올라가요",
+    "en": "Grow scores post every 5 min",
+    "zh": "养成纪录每 5 分钟上传"
+  },
+  {
+    "ko": "5분을 버틴 판이 끝나면 올라가요",
+    "en": "Posts after a 5+ min round",
+    "zh": "本局满 5 分钟后上传"
+  },
+  {
+    "ko": "판이 끝나면 기록이 올라가요",
+    "en": "Scores post after each round",
+    "zh": "每局结束后上传纪录"
+  },
+  {
+    "ko": " · %s명",
+    "en": " · %s players",
+    "zh": " · %s 名玩家"
+  },
+  {
+    "ko": "랭킹 참여와 상관없이 모두의 수예요 · 30분마다 새로 고쳐요",
+    "en": "Counts all players · Refreshes every 30 min",
+    "zh": "统计全体玩家 · 每 30 分钟刷新"
+  },
+  {
+    "ko": "내 순위 %s위",
+    "en": "My rank #%s",
+    "zh": "我的排名 第 %s 名"
+  },
+  {
+    "ko": "참여하기",
+    "en": "Join",
+    "zh": "参与"
+  },
+  {
+    "ko": "올리기",
+    "en": "Post",
+    "zh": "上传"
+  },
+  {
+    "ko": "전체 순위",
+    "en": "All ranks",
+    "zh": "全部排名"
+  },
+  {
+    "ko": "상위 100위",
+    "en": "Top 100",
+    "zh": "前 100 名"
+  },
+  {
+    "ko": "불러오는 중이에요",
+    "en": "Loading…",
+    "zh": "加载中…"
+  },
+  {
+    "ko": "아직 올라온 기록이 없어요",
+    "en": "No scores posted yet",
+    "zh": "还没有纪录上传"
+  },
+  {
+    "ko": "받지 못했어요",
+    "en": "Load error",
+    "zh": "加载失败"
+  },
+  {
+    "ko": "아직 모은 통계가 없어요",
+    "en": "No stats yet",
+    "zh": "还没有统计"
+  },
+  {
+    "ko": "지난 주",
+    "en": "Last week",
+    "zh": "上周"
+  },
+  {
+    "ko": "순위표를 받지 못했어요 · 잠시 뒤에 다시 열어 주세요",
+    "en": "Can't load ranks · Try again soon",
+    "zh": "无法加载排行 · 稍后再试"
+  },
+  {
+    "ko": "서버에 닿지 못해 지난 순위표를 보여 줘요",
+    "en": "Server offline · Showing saved ranks",
+    "zh": "服务器离线 · 显示已保存排行"
+  },
+  {
+    "ko": "올리는 중이에요",
+    "en": "Posting…",
+    "zh": "上传中…"
+  },
+  {
+    "ko": "올렸어요",
+    "en": "Posted",
+    "zh": "已上传"
+  },
+  {
+    "ko": "코드로 되찾기",
+    "en": "Use Code",
+    "zh": "用游戏码找回"
+  },
+  {
+    "ko": "닉네임 정하기",
+    "en": "Pick Nickname",
+    "zh": "取昵称"
+  }
+]
