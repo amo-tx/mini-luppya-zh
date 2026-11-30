@@ -9,13 +9,14 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 TMP = r"C:\Users\Admin\AppData\Local\Temp\luppya_apkbuild"
 SDK = r"C:\Users\Admin\android-sdk\build-tools\34.0.0"
 ANDROID_JAR = r"C:\Users\Admin\android-sdk\platforms\android-34\android.jar"
-OUT_APK = os.path.join(os.path.dirname(BASE), "dist", "MiniLuppyaZH-v8.0.apk")
+ROOT = os.path.dirname(os.path.dirname(BASE))
+OUT_APK = os.path.join(ROOT, "dist", "MiniLuppyaZH-v8.0.apk")
 
 AAPT2 = os.path.join(SDK, "aapt2.exe")
 D8 = os.path.join(SDK, "d8.bat")
 ZIPALIGN = os.path.join(SDK, "zipalign.exe")
 APKSIGNER = os.path.join(SDK, "apksigner.bat")
-KEYSTORE = r"C://Users//Admin//WorkBuddy//2026-11-01-12-21-19//official//zh.keystore"
+KEYSTORE = os.path.join(ROOT, "official", "zh.keystore")
 
 def run(cmd, **kw):
     print("RUN:", " ".join(str(c) for c in cmd)[:200], flush=True)
@@ -26,6 +27,18 @@ def run(cmd, **kw):
         print("STDERR:", (r.stderr or "")[:2000])
         raise SystemExit("FAILED with code %d" % r.returncode)
     return r
+
+# 0.a 从 zh/web 同步 assets（该目录不入版本控制）
+WEB = os.path.join(ROOT, "zh", "web")
+ASSETS = os.path.join(BASE, "assets")
+if os.path.isdir(WEB):
+    os.makedirs(ASSETS, exist_ok=True)
+    for fn in ["index.pck", "index.html", "index.js", "index.wasm", "index.png",
+               "index.icon.png", "index.audio.worklet.js", "index.audio.position.worklet.js"]:
+        src = os.path.join(WEB, fn)
+        if os.path.exists(src):
+            shutil.copy2(src, os.path.join(ASSETS, fn))
+    print("assets synced from zh/web")
 
 # 0. 准备 ASCII 暂存目录
 if os.path.exists(TMP): shutil.rmtree(TMP)

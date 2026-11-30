@@ -23,7 +23,8 @@ try {
   if (sea.isSea()) seaGetAsset = k => Buffer.from(sea.getAsset(k));
 } catch (e) {}
 
-const GAME_DIR = path.join(__dirname, '..');
+// 优先读 exe/脚本同目录的散装资源；SEA 单文件时自动回退到内嵌资产
+const GAME_DIR = __dirname;
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
