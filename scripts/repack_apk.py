@@ -3,7 +3,7 @@
 
 用法：
     python scripts/repack_apk.py --src official/official_apk.zip \
-        --gdc work/gdc --out dist/MiniLuppyaZH-v8.1.apk
+        --gdc work/gdc --out dist/MiniLuppyaZH-1.5.apk
 
 参数：
     --src   官方 APK（或包含 APK 的 zip）

@@ -10,7 +10,10 @@ TMP = r"C:\Users\Admin\AppData\Local\Temp\luppya_apkbuild"
 SDK = r"C:\Users\Admin\android-sdk\build-tools\34.0.0"
 ANDROID_JAR = r"C:\Users\Admin\android-sdk\platforms\android-34\android.jar"
 ROOT = os.path.dirname(os.path.dirname(BASE))
-OUT_APK = os.path.join(ROOT, "dist", "MiniLuppyaZH-v8.0.apk")
+
+# 版本号与官方保持一致（官方 itch / 排行榜 /version 的 name 字段）
+VERSION = "1.5"
+OUT_APK = os.path.join(ROOT, "dist", "MiniLuppyaZH-%s.apk" % VERSION)
 
 AAPT2 = os.path.join(SDK, "aapt2.exe")
 D8 = os.path.join(SDK, "d8.bat")
