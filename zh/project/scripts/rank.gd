@@ -19,6 +19,9 @@ const VERSION = "2026-12-04"
 # 不再伪造 VERSION 为 2099-12-31，保持与官方版本一致。
 const ZH_BUILD_SKIP_VERSION_CHECK = true
 
+# 只读接口内存缓存：网络失败时提供上次成功结果，避免排行榜/个人信息空白
+var _get_cache: = {}
+
 var outdated: = false
 
 var update_url: = ""
@@ -861,8 +864,12 @@ func _send(method: String, route: String, body: Dictionary, done: Callable) -> v
 		var answer: Array = fake.call(method, route, body)
 		done.call(int(answer[0]), answer[1] if answer[1] is Dictionary else {})
 		return
+	# 只读接口失败时回退到上次成功结果（离线兜底）
+	var cacheable: = method == "GET" and route.get_slice("?", 0) in ["/board", "/me", "/page"]
 	if not enabled() or not is_inside_tree():
-		done.call(0, {})
+		if cacheable and _get_cache.has(route):
+			done.call(200, (_get_cache[route] as Dictionary).duplicate(true))
+		else: done.call(0, {})
 		return
 	var request = HTTPRequest.new()
 	request.timeout = TIMEOUT
@@ -870,6 +877,13 @@ func _send(method: String, route: String, body: Dictionary, done: Callable) -> v
 	request.request_completed.connect( func(result: int, code: int, _headers: PackedStringArray, raw: PackedByteArray):
 		request.queue_free()
 		var parsed = JSON.parse_string(raw.get_string_from_utf8()) if raw.size() > 0 else null
+		var good: = result == HTTPRequest.RESULT_SUCCESS and code >= 200 and code < 300 and parsed is Dictionary
+		if cacheable and good:
+			if _get_cache.size() >= 32: _get_cache.clear()
+			_get_cache[route] = parsed.duplicate(true)
+		elif cacheable and not good and _get_cache.has(route):
+			done.call(200, (_get_cache[route] as Dictionary).duplicate(true))
+			return
 		done.call(code if result == HTTPRequest.RESULT_SUCCESS else 0, parsed if parsed is Dictionary else {}))
 	var headers = PackedStringArray(["Content-Type: application/json"])
 	var error = request.request(server.trim_suffix("/") + route, headers, HTTPClient.METHOD_POST if method == "POST" else HTTPClient.METHOD_GET, JSON.stringify(body) if method == "POST" else "")

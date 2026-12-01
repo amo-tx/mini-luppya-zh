@@ -56,6 +56,8 @@ const T = preload("res://scripts/tuning.gd")
 const Sound = preload("res://scripts/sound.gd")
 const JUA = preload("res://assets/fonts/Jua-Regular.ttf")
 const BODY = preload("res://assets/fonts/Pretendard-Bold.otf")
+const Util = preload("res://scripts/util.gd")
+const ZH_FONT = preload("res://assets/fonts/ZCOOLKuaiLe-Regular.ttf")
 # 中文字体 fallback 由 lang.gd 的 _set_fonts() 统一配置（与 1.1.2 一致）。
 # main.gd 不要 preload ZCOOL 或设置嵌套 fallback，否则原生 Android GLES3
 # 渲染线程会在启动时空指针崩溃。
@@ -1012,9 +1014,13 @@ func setup() -> void :
 	if sound != null: return
 	attend_rng.randomize()
 
-	# 中文字体 fallback 统一由 lang.gd 的 _set_fonts() 配置。
-	# 这里若再调用 set_fallbacks()（覆盖式）会打乱 fallback 链，
-	# 在原生 Android GLES3 渲染线程触发空指针崩溃。
+	JUA.set_fallbacks([BODY, ZH_FONT])
+	BODY.set_fallbacks([ZH_FONT])
+
+	# 中文字体 fallback 由 lang.gd 的 _set_fonts() 在静态初始化期配置。
+	# 支线实测：在脚本集与基线一致时，此处补充 fallback 不会崩溃；
+	# 历史上的 GLThread SIGSEGV 根因是官方 1.5 base 混搭 1.1.2 脚本，
+	# 与 fallback 调用无关（对照实验见 work/fontprobe/）。
 
 	if DisplayServer.get_name() == "headless": vid_on = false
 	if pc_auto:
@@ -5812,18 +5818,9 @@ static func full_text(n: float) -> String:
 
 
 static func fit_size(font: Font, text: String, size: int, width: float, least: float = 0.7) -> int:
-	var wide = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	if wide <= width: return size
-	var low = maxi(1, int(ceilf(size * least)))
-	var s = clampi(int(floorf(size * width / wide)), low, size)
-	while s > low and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x > width: s -= 1
-	return s
-
-
+	return Util.fit_size(font, text, size, width, least)
 static func _tenths_text(tenths: int) -> String:
-	return "%d" % (tenths / 10) if tenths % 10 == 0 else "%d.%d" % [tenths / 10, tenths % 10]
-
-
+	return Util._tenths_text(tenths)
 func _jar_open() -> void :
 	mini_pause = false
 
@@ -9607,14 +9604,9 @@ func _draw_cling_fan() -> void :
 
 
 static func _ratio(value, fallback: float) -> float:
-	if not (value is float or value is int) or is_nan(value): return fallback
-	return clampf(float(value), 0.0, 1.0)
-
-
+	return Util._ratio(value, fallback)
 static func _count(value) -> float:
-	if not (value is float or value is int) or is_nan(value) or is_inf(value): return 0.0
-	return maxf(0.0, float(value))
-
+	return Util._count(value)
 func _load_options() -> void :
 	if options_path == "": return
 	var file = ConfigFile.new()
@@ -12130,9 +12122,7 @@ static func dex_hint(id: String) -> String:
 
 
 static func num_text(v: float) -> String:
-	if is_equal_approx(v, roundf(v)): return str(int(roundf(v)))
-	return str(snappedf(v, 0.01))
-
+	return Util.num_text(v)
 func aug_desc(id: String) -> String:
 	var a = T.AUGMENTS[id]
 
@@ -12907,18 +12897,9 @@ func safe_alpha(l: Dictionary) -> float:
 	return lerpf(T.SAFE_ALPHA, 1.0, clampf(spot(l).y / safe_y(), 0.0, 1.0))
 
 static func comma(n: int) -> String:
-	var s = str(absi(n))
-	var out = ""
-	while s.length() > 3:
-		out = "," + s.substr(s.length() - 3) + out
-		s = s.substr(0, s.length() - 3)
-	return ("-" if n < 0 else "") + s + out
-
+	return Util.comma(n)
 static func clock_text(seconds: float) -> String:
-	var whole = int(seconds)
-	return "%02d:%02d" % [whole / 60, whole % 60]
-
-
+	return Util.clock_text(seconds)
 static func span_text(seconds: float) -> String:
 	var whole = int(round(seconds))
 	if whole < 60: return L("%d초") % whole

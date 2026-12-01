@@ -1,9 +1,16 @@
 # 迷你露帕世界 · 简体中文汉化版 🍠
 
 > **optimize 支线**：本分支用于优化实验，主线 `main` 与 v1.5 Release 不受影响。
-> 当前优化项：① 版本检查改用显式开关 `ZH_BUILD_SKIP_VERSION_CHECK`（不再伪造版本号 2099）；
-> ② 剔除 27 个商店预览视频（−12.4 MB，APK 86 → 73.6 MB）。
-> 构建见 `scripts/build_optimized.py`，产物 `dist/MiniLuppyaZH-1.5-opt.apk`（真机 60 秒零崩溃、中文正常、无更新弹窗）。
+> 当前优化项（产物 `dist/MiniLuppyaZH-1.5-opt-final.apk`，真机 60 秒零崩溃）：
+> ① 版本检查改用显式开关 `ZH_BUILD_SKIP_VERSION_CHECK`，不再伪造版本号 2099；
+> ② 恢复 main.gd 字体 fallback —— 对照实验证明历史 SIGSEGV 根因是**脚本集混搭**，不是 fallback 本身；
+> ③ `main.gd` 拆出 `util.gd` 纯函数模块（第一阶段，7 个函数，调用点零改动）；
+> ④ `rank._send()` 为只读接口加内存缓存与离线回退，POST 队列不变。
+>
+> **已回退**：剔除 27 个 previews 预览视频。A/B 实测剔除后主界面中央预览框变空白
+> （游戏运行时通过 `res://assets/previews/*.ogv` 加载），属于功能回归，故保留全部预览资源。
+>
+> 构建见 `scripts/build_optimized.py`。
 
 <p align="center">
   <img src="docs/images/v8_zh_title.png" width="420" alt="标题界面"/>
