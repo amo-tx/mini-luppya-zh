@@ -27,7 +27,9 @@ ZIPALIGN = os.path.join(SDK, "zipalign.exe")
 KEYSTORE = os.path.join(ROOT, "official", "zh.keystore")
 KS_ALIAS, KS_PASS = "zh", "zh123456"
 
-PATCH_SCRIPTS = ["lang", "main", "launch_look", "lang_text_zh"]
+# patch_boot 必须一起替换：官方 1.5 的自动更新界面在原生 Android 上会卡死，
+# 且会让官方补丁覆盖我们注入的汉化脚本
+PATCH_SCRIPTS = ["lang", "main", "launch_look", "lang_text_zh", "patch_boot", "boss"]
 # 只注入「官方包里没有的」新增字体，避免覆盖官方已导入的 Jua / Pretendard / ZenMaru
 NEW_FONTS = ["ZCOOL"]
 DROP = {"META-INF/MANIFEST.MF"}
@@ -50,6 +52,11 @@ def find_apk(src):
 def collect(gdc):
     """把要注入 APK 的文件映射成 {apk内路径: 本地路径}。"""
     m = {}
+    # project.binary 里有新增资源（lang_text_zh.gd / 字体等）的 remap 表，
+    # 原生导出不读单独的 .gd.remap 文件，必须一并替换
+    pb = os.path.join(gdc, "project.binary")
+    if os.path.exists(pb):
+        m["assets/project.binary"] = pb
     for name in PATCH_SCRIPTS:
         for ext in [".gdc", ".gd.remap", ".gd.uid"]:
             p = os.path.join(gdc, "scripts", name + ext)

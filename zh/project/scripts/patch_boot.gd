@@ -52,7 +52,10 @@ var _size: = 0
 
 func _ready() -> void :
 	if plat == "":
-		if OS.has_feature("web"):
+		# Web 构建跳过；原生 Android 也必须跳过：
+		# 1) 汉化版不能让官方补丁覆盖注入的脚本/字体
+		# 2) 该更新界面在原生 GLES3 下会卡在米色空白页
+		if OS.has_feature("web") or OS.has_feature("android"):
 			_finish()
 			return
 		plat = "apk" if OS.has_feature("android") else "pc"

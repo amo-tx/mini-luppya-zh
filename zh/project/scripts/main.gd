@@ -56,7 +56,9 @@ const T = preload("res://scripts/tuning.gd")
 const Sound = preload("res://scripts/sound.gd")
 const JUA = preload("res://assets/fonts/Jua-Regular.ttf")
 const BODY = preload("res://assets/fonts/Pretendard-Bold.otf")
-const ZH_FONT = preload("res://assets/fonts/ZCOOLKuaiLe-Regular.ttf")
+# 中文字体 fallback 由 lang.gd 的 _set_fonts() 统一配置（与 1.1.2 一致）。
+# main.gd 不要 preload ZCOOL 或设置嵌套 fallback，否则原生 Android GLES3
+# 渲染线程会在启动时空指针崩溃。
 const Lang = preload("res://scripts/lang.gd")
 const Licenses = preload("res://scripts/licenses.gd")
 const Jar = preload("res://scripts/jar.gd")
@@ -1010,8 +1012,9 @@ func setup() -> void :
 	if sound != null: return
 	attend_rng.randomize()
 
-	JUA.set_fallbacks([BODY, ZH_FONT])
-	BODY.set_fallbacks([ZH_FONT])
+	# 中文字体 fallback 统一由 lang.gd 的 _set_fonts() 配置。
+	# 这里若再调用 set_fallbacks()（覆盖式）会打乱 fallback 链，
+	# 在原生 Android GLES3 渲染线程触发空指针崩溃。
 
 	if DisplayServer.get_name() == "headless": vid_on = false
 	if pc_auto:

@@ -14,7 +14,7 @@ const BOARD_NAMES = {"grow": "키우기", "catch": "잡아라", "jar": "합쳐�
 
 const GROW_STEP = 1000000
 
-const VERSION = "2026-12-04"
+const VERSION = "2099-12-31"
 
 var outdated: = false
 
