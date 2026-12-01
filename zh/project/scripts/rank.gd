@@ -14,7 +14,10 @@ const BOARD_NAMES = {"grow": "키우기", "catch": "잡아라", "jar": "합쳐�
 
 const GROW_STEP = 1000000
 
-const VERSION = "2099-12-31"
+const VERSION = "2026-12-04"
+# 汉化版是非官方分发渠道：官方 /version 检查只会误报更新，直接跳过。
+# 不再伪造 VERSION 为 2099-12-31，保持与官方版本一致。
+const ZH_BUILD_SKIP_VERSION_CHECK = true
 
 var outdated: = false
 
@@ -765,6 +768,7 @@ func clock_waiting() -> bool:
 
 
 func check_version() -> void :
+	if ZH_BUILD_SKIP_VERSION_CHECK: return
 	if not fake.is_valid() and platform().begins_with("web"): return
 	_send("GET", "/version", {}, func(status: int, body: Dictionary):
 		var latest = str(body.get("latest", ""))

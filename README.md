@@ -1,5 +1,10 @@
 # 迷你露帕世界 · 简体中文汉化版 🍠
 
+> **optimize 支线**：本分支用于优化实验，主线 `main` 与 v1.5 Release 不受影响。
+> 当前优化项：① 版本检查改用显式开关 `ZH_BUILD_SKIP_VERSION_CHECK`（不再伪造版本号 2099）；
+> ② 剔除 27 个商店预览视频（−12.4 MB，APK 86 → 73.6 MB）。
+> 构建见 `scripts/build_optimized.py`，产物 `dist/MiniLuppyaZH-1.5-opt.apk`（真机 60 秒零崩溃、中文正常、无更新弹窗）。
+
 <p align="center">
   <img src="docs/images/v8_zh_title.png" width="420" alt="标题界面"/>
   <img src="docs/images/v8_hub_final.png" width="420" alt="签到界面"/>
