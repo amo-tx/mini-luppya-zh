@@ -67,6 +67,7 @@ const Jar = preload("res://scripts/jar.gd")
 const Tower = preload("res://scripts/tower.gd")
 const Dig = preload("res://scripts/dig.gd")
 const Cling = preload("res://scripts/cling.gd")
+const Whack = preload("res://scripts/whack.gd")
 const Rank = preload("res://scripts/rank.gd")
 const Backup = preload("res://scripts/backup.gd")
 const TouchKeys = preload("res://scripts/touch_keys.gd")
@@ -535,6 +536,20 @@ var cling_prev: = 0
 var cling_prev_top: = 0
 
 
+# 动画帧数（原版打地鼠透明视频逐帧抽出）
+const WHACK_ANIM_N = {"peek": 35, "happy": 8, "hurt": 14, "bomb": 4}
+
+# ---- 第 7 个小游戏：打地鼠 ----
+var whack = null
+var whack_in: = 0.0
+var whack_prev: = 0
+var whack_best: = 0
+var whack_gold: = 0
+var whack_got: = 0.0
+var whack_paid: = 0
+var whack_diff: = 1
+var whack_settled: = false
+var whack_flash: = {}
 
 
 const Gazua = preload("res://scripts/gazua.gd")
@@ -1041,6 +1056,16 @@ func setup() -> void :
 	for id in T.TOWER_LUPS: art[id] = load("res://assets/sprites/%s.png" % id)
 	for id in T.HEAD_FACES: art[id] = load("res://assets/sprites/%s.png" % id)
 	for id in ARTIST_PICS: art[id] = load("res://assets/sprites/%s.png" % id)
+	art["bg_field_soil"] = load("res://assets/bg/field_soil.png")
+	art["bg_field_clump"] = load("res://assets/bg/field_clump.png")
+	art["bg_field_grass"] = load("res://assets/bg/field_grass.png")
+
+	# 第 7 个小游戏：打地鼠帧动画
+	for wa in WHACK_ANIM_N.keys():
+		for i in range(int(WHACK_ANIM_N[wa])):
+			var fid: String = "%s_%02d" % [wa, i]
+			art[fid] = load("res://assets/whack/anim/%s.png" % fid)
+
 
 	look_only = T.MY_LOOKS.filter( func(id): return not art.has(id))
 	rare_only = T.RARE_LOOKS.filter( func(id): return not art.has(id))
@@ -5880,6 +5905,7 @@ func mini_live() -> bool:
 	if tower_on(): return tower.end < 0.0
 	if dig_on(): return dig.end < 0.0
 	if cling_on(): return cling.end < 0.0
+	if whack_on(): return whack.end < 0.0
 	return false
 
 func mini_paused() -> bool:
@@ -5905,6 +5931,7 @@ func mini_due() -> float:
 	if tower_on(): return tower_got + unit_value(maxi(0, tower_units() - tower_paid), mini_cut())
 	if dig_on(): return dig_got + unit_value(maxi(0, dig_units() - dig_paid), mini_cut())
 	if cling_on(): return cling_got + unit_value(maxi(0, cling_units() - cling_paid), cling_cut())
+	if whack_on(): return whack_got + unit_value(maxi(0, whack_units() - whack_paid), T.MINI_FOOD_CUT)
 	return 0.0
 
 
@@ -5937,6 +5964,11 @@ func _mini_quit() -> void :
 		cling_ad = {}
 		_cling_record()
 		_cling_pay()
+	elif whack_on():
+		whack.finish()
+		_whack_record()
+		_whack_pay()
+		whack_settled = true
 	_save_mini_log("그만둠")
 	screen_guard = 0.3
 
@@ -6045,6 +6077,9 @@ func _mini_again() -> void :
 	elif cling != null:
 		_cling_close()
 		_cling_open()
+	elif whack != null:
+		_whack_close()
+		_whack_open()
 
 
 func _jar_step(delta: float) -> void :
@@ -6306,13 +6341,14 @@ func _jar_glitter(w: Vector2, n: int, colors: Array) -> void :
 
 const MINI_SAVE_EVERY: = 30.0
 const MINI_SAVE_VERSION: = 1
-const MINI_GAMES = ["jar", "tower", "dig", "cling"]
+const MINI_GAMES = ["jar", "tower", "dig", "cling", "whack"]
 
 const MINI_SAVE_KEEP = {
 	"jar": ["jar_prev", "jar_paid", "jar_kings_paid", "jar_got", "jar_zoom", "jar_look"], 
 	"tower": ["tower_cam", "tower_prev", "tower_paid", "tower_got", "tower_ad", "tower_ad_wait"], 
 	"dig": ["dig_prev", "dig_prev_deep", "dig_paid", "dig_got", "dig_ad", "dig_ad_wait", "dig_view", "dig_lean", "dig_roro_now"], 
-	"cling": ["cling_quick_new", "cling_prev", "cling_prev_top", "cling_paid", "cling_got", "cling_ad", "cling_ad_wait", "cling_view", "cling_bit"]}
+	"cling": ["cling_quick_new", "cling_prev", "cling_prev_top", "cling_paid", "cling_got", "cling_ad", "cling_ad_wait", "cling_view", "cling_bit"], 
+	"whack": ["whack_prev", "whack_best", "whack_gold", "whack_paid", "whack_got", "whack_diff"]}
 const MINI_SAVE_BOTH = ["mini_log", "pass_at", "pass_best_got", "picnic_on"]
 
 
@@ -6563,6 +6599,11 @@ func _mini_restore(data: Dictionary) -> bool:
 			cling_hop_big = false
 			cling_sad = -1.0
 			cling_glow = -1.0
+		"whack":
+			whack = Whack.new(seed_value, whack_diff)
+			whack_flash = {}
+			whack_settled = false
+			for pic in ["lupa_basic", "lupa_strong", "lupa_sad", "lupa_extra1", "lupa_extra5"]: tower_tex(pic)
 			for pic in T.CLING_LUPS: tower_tex(pic)
 			for pic in T.CLING_PALS: tower_tex(pic)
 			for pic in Cling.rare_looks(): tower_tex(pic)
@@ -6624,7 +6665,7 @@ func _mini_pics(v) -> void :
 
 
 func mini_resume_shown() -> bool:
-	return not mini_resume.is_empty() and hub_bare() and not launch_busy()
+	return not mini_resume.is_empty() and hub_bare() and not launch_busy() and whack == null
 
 
 func _mini_resume(quit: bool) -> void :
@@ -11419,6 +11460,7 @@ func _mini_log_start(game: String) -> void :
 
 func _save_mini_log(result: String) -> void :
 	if mini_log.is_empty() or (jar == null and tower == null and dig == null and cling == null): return
+	if jar == null and tower == null and dig == null and cling == null and whack == null: return
 	if (progress_path == "" or log_dir == "") and not rank.joined(): return
 	var out = mini_log.duplicate(true)
 	out.erase("파일")
@@ -12506,6 +12548,7 @@ func _back() -> void :
 	elif mini_live() and not settings_open: _mini_pause_open()
 	elif jar_on() and not settings_open: _jar_close()
 	elif tower_on() and not settings_open: _tower_close()
+	elif whack_on() and not settings_open: _whack_close()
 	elif dig_on() and not settings_open: _dig_close()
 	elif cling_on() and not settings_open: _cling_close()
 	elif settings_open and lang_open: _lang_done()
@@ -13194,6 +13237,15 @@ func _buttons_now() -> Array:
 		if cling.end >= 0.0: return end_buttons("cling", cling_end_rect(), cling.why == "clear") if cling.end >= T.CLING_END_TAP else []
 		out.append(mini_pause_button())
 		return out
+	elif whack_on():
+		if whack.end >= 0.0:
+			if whack_in < 0.6: return []
+			var br: Array = whack_end_btn_rects()
+			return [{"id": "whack_again", "rect": br[0], "frame": ""}, {"id": "whack_close", "rect": br[1], "frame": ""}]
+		out.append({"id": "mini_pause", "rect": mini_pause_button().rect, "frame": ""})
+		for i in range(9): out.append({"id": "whack_hole_%d" % i, "rect": whack_hole_rect(i), "frame": ""})
+		for d in range(3): out.append({"id": "whack_diff_%d" % d, "rect": whack_diff_rect(d), "frame": ""})
+		return out
 	elif title and not hub_ad_view.is_empty():
 
 		return [ad_artist_button(hub_ad_view)]
@@ -13823,9 +13875,9 @@ static func aug_secret(id: String) -> String:
 
 
 
-const GAME_TABS = ["잡아라", "합쳐라", "쌓아라", "내려가", "먹어라", "가즈아"]
-const GAME_LOGO = [["잡아라!", "루뺘!"], ["합쳐라!", "루뺘!"], ["쌓아라!", "루뺘!"], ["내려가!", "루뺘!"], ["먹어라!", "루뺘!"], ["가즈아!", "루뺘!"]]
-const GAME_STARTS = ["start", "jar_start", "tower_start", "dig_start", "cling_start", "gazua_start"]
+const GAME_TABS = ["잡아라", "합쳐라", "쌓아라", "내려가", "먹어라", "가즈아", "때려라"]
+const GAME_LOGO = [["잡아라!", "루뺘!"], ["합쳐라!", "루뺘!"], ["쌓아라!", "루뺘!"], ["내려가!", "루뺘!"], ["먹어라!", "루뺘!"], ["가즈아!", "루뺘!"], ["때려라!", "루뺘!"]]
+const GAME_STARTS = ["start", "jar_start", "tower_start", "dig_start", "cling_start", "gazua_start", "whack_start"]
 const GAME_SWIPE: = 90.0
 const GAME_SLIDE: = 0.32
 const PAGE_FAR: = 2.0
@@ -14361,6 +14413,7 @@ func game_how(i: int) -> String:
 	if i == 3: return L("눌러서 방향을 바꾸며 바위를 피해 내려가요")
 	if i == 4: return L("눌러서 루뺘를 던져 도는 고구마에 붙여요")
 	if i == GAZUA_PAGE: return L("판마다 걸고 로켓이 오르면 늘어요 · 다 잃을 수도 있어요")
+	if i == 6: return L("구멍에서 솟는 루뺘를 눌러요 · 금빛은 +50 · 검은 루뺘은 -30")
 	return L("흔들리는 루뺘를 눌러 떨어뜨려 쌓아요")
 
 
@@ -14376,10 +14429,12 @@ func game_reward(i: int) -> Array:
 		L("%dm 부터 왕의 방 +%s · 레어 루뺘 +%s") % [T.DIG_ROOMS[0], big_text(unit_value(T.DIG_ROOM_UNITS, mini_cut())), big_text(unit_value(T.DIG_RARE_UNITS, mini_cut()))]]
 	if i == GAZUA_PAGE: return [L("종목에 걸면 다음 발사 %% 만큼 늘거나 줄어요 · %d초마다") % (Gazua.ROUND_MS / 1000), 
 		L("−100%% 면 건 것이 다 사라져요 · 랑쨔코인은 한 판에 최고 +%s%%") % comma(int(roundf((Gazua.mult(3, Gazua.TOP) - 1.0) * 100.0)))]
-	if i == 4: return [L("%d점마다 고구마 +%s · 1분에 %d번까지") % [T.CLING_UNIT_POINTS, big_text(unit_value(1, cling_cut())), int(T.CLING_UNIT_RATE)], 
-		L("%d단계마다 왕 고구마 +%s · 레어 루뺘 +%s") % [T.CLING_KING_EVERY, big_text(unit_value(T.CLING_KING_UNITS, cling_cut())), big_text(unit_value(T.CLING_RARE_UNITS, cling_cut()))]]
-	return [L("%d층마다 고구마 +%s · %d층 쌓으면 +%s") % [T.TOWER_FLOOR_EVERY, big_text(unit_value(1, mini_cut())), T.TOWER_GOAL, big_text(unit_value(T.TOWER_GOAL_UNITS, mini_cut()))], 
-		L("그 뒤 왕을 얹을 때마다 +%s") % big_text(unit_value(T.TOWER_EXTRA_UNITS, mini_cut()))]
+	if i == 4: return [L("%d점마다 고구마 +%s · 1분에 %d번까지") % [T.CLING_UNIT_POINTS, big_text(unit_value(1, T.CLING_FOOD_CUT)), int(T.CLING_UNIT_RATE)], 
+		L("%d단계마다 왕 고구마 +%s · 레어 루뺘 +%s") % [T.CLING_KING_EVERY, big_text(unit_value(T.CLING_KING_UNITS, T.CLING_FOOD_CUT)), big_text(unit_value(T.CLING_RARE_UNITS, T.CLING_FOOD_CUT))]]
+	if i == 6: return [L("40점마다 고구마 +%s · 금빛 루뺘 +50점") % big_text(unit_value(1, T.MINI_FOOD_CUT)), 
+		L("연속으로 잡으면 점수가 올라가요 · 검은 루뺘은 피하세요")]
+	return [L("%d층마다 고구마 +%s · %d층 쌓으면 +%s") % [T.TOWER_FLOOR_EVERY, big_text(unit_value(1, T.MINI_FOOD_CUT)), T.TOWER_GOAL, big_text(unit_value(T.TOWER_GOAL_UNITS, T.MINI_FOOD_CUT))], 
+		L("그 뒤 왕을 얹을 때마다 +%s") % big_text(unit_value(T.TOWER_EXTRA_UNITS, T.MINI_FOOD_CUT))]
 
 
 func game_picnic_text() -> String:
@@ -14397,6 +14452,7 @@ func game_record(i: int) -> String:
 	if i == 1: return L("처음 해 봐요") if jar_best <= 0 else L("최고 점수 %s · 만든 왕 %s마리") % [comma(jar_best), comma(jar_kings)]
 	if i == 3: return L("처음 해 봐요") if dig_best <= 0 else L("최고 점수 %s · 가장 깊이 %sm") % [comma(dig_best), comma(dig_deep)]
 	if i == 4: return L("처음 해 봐요") if cling_best <= 0 else L("최고 점수 %s · 가장 높이 %s단계") % [comma(cling_best), comma(cling_top)]
+	if i == 6: return L("처음 해 봐요") if whack_best <= 0 else L("최고 점수 %s · 금빛 %s마리") % [comma(whack_best), comma(whack_gold)]
 	if i == GAZUA_PAGE:
 		if gazua_profit == 0.0: return L("처음 해 봐요") if gazua_staked() <= 0.0 else L("첫 판을 기다려요")
 		return L("지금까지 번 고구마 %s%s") % ["" if gazua_profit >= 0.0 else "-", big_text(absf(gazua_profit))]
@@ -14798,6 +14854,8 @@ func _texts_now() -> Array:
 	elif tower_on() and not settings_open: out.append_array(tower_texts())
 	elif dig_on() and not settings_open: out.append_array(dig_texts())
 	elif cling_on() and not settings_open: out.append_array(cling_texts())
+	elif whack_on() and not settings_open: pass
+
 	elif rank_shown(): out.append_array(rank_texts())
 	elif rank_ask_shown(): out.append_array(rank_ask_texts())
 	elif pass_shown(): out.append_array(pass_texts())
@@ -15679,7 +15737,7 @@ func _input(event: InputEvent) -> void :
 			if event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] and screen_guard <= 0.0: _press("pause_go")
 		elif (jar_on() or tower_on() or dig_on() or cling_on()) and not settings_open and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER] and (jar.end >= 0.0 if jar_on() else (tower.end >= 0.0 if tower_on() else (dig.end >= 0.0 if dig_on() else cling.end >= 0.0))):
 
-			var again = "jar_again" if jar_on() else ("tower_again" if tower_on() else ("dig_again" if dig_on() else "cling_again"))
+			var again = "jar_again" if jar_on() else ("tower_again" if tower_on() else ("dig_again" if dig_on() else ("cling_again" if cling_on() else "whack_again")))
 			if button_rect(again).has_area() and screen_guard <= 0.0: _press(again)
 		elif dig_asking() and not settings_open and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
 
@@ -15746,8 +15804,8 @@ const WINDOW_SOUND_BUTTONS = [
 	"backup_open", "backup_close", "backup_restore", "code_tip_ok", "gift_ok", "gift_later", "bhelp_ok", "bhelp_never", "boss_rank", 
 	"pass_open", "pass_close", "pass_ok", 
 	"shop", "to_shop", "goals", "back", "market_close", 
-	"crew", "crew_close", "boost", "boost_close", "trophy", "trophy_close", "rebirth", "rebirth_close", "rebirth_no", "icon_change", "icon_pick_close", 
-	"games", "games_close", "game_info", "game_info_close", 
+	"crew", "crew_close", "boost", "boost_close", "trophy", "trophy_close", "rebirth", "rebirth_close", "rebirth_no", 
+	"games", "games_close", "game_info", "game_info_close", "whack_start", "whack_again", "whack_close", "whack_diff_0", "whack_diff_1", "whack_diff_2", 
 	"mini_pause", "pause_go", "pause_quit", "pause_main", "resume_go", "resume_quit", 
 	"home", "jar_close", "tower_close", "dig_close", "cling_close", 
 	"tower_look", "tower_look_back", "dig_watch", "dig_giveup", "cling_watch", "cling_giveup", 
@@ -15760,7 +15818,7 @@ func _press(id: String) -> void :
 	pressed_left = 0.12
 	press_age[id] = 0.0
 	if id in ["start", "again", "home", "endless", "shop", "back", "goals", "to_shop", "ask_again", "ask_home", "ask_wipe", "yes", "no", "market_close", 
-		"games", "games_close", "jar_start", "tower_start", "dig_start", "cling_start", "gazua_start", "jar_again", "tower_again", "dig_again", "cling_again", "crew", "crew_close", "boost", "boost_close", "trophy", "trophy_close", "rebirth", "rebirth_close", "rebirth_go", 
+		"games", "games_close", "jar_start", "tower_start", "dig_start", "cling_start", "gazua_start", "whack_start", "jar_again", "tower_again", "dig_again", "cling_again", "whack_again", "crew", "crew_close", "boost", "boost_close", "trophy", "trophy_close", "rebirth", "rebirth_close", "rebirth_go", 
 		"rebirth_yes", "rebirth_no", "rank_hub", "rank_game", "rank_pause", "rank_mini", "rank_close", "rank_join", "rank_setup", "rank_setup_close", "rank_rename", "rank_leave", 
 		"name_cancel", "artist", "mini_pause", "pause_go", "pause_quit", "pause_main", "ask_main", "tower_look", "tower_look_back", "hub_home", "resume_go", "resume_quit", "join_yes", "join_no", 
 		"pass_open", "pass_close", "pass_claim", "pass_skip", "pass_ok", "attend_go"]: screen_guard = 0.3
@@ -15910,6 +15968,19 @@ func _press(id: String) -> void :
 	elif id.begins_with("ccard"): _cling_choose(int(id.substr(5)))
 	elif id == "cling_watch": _cling_watch()
 	elif id == "cling_giveup": _cling_giveup()
+	elif id.begins_with("whack_hole_"):
+		if whack != null:
+			var wi: int = int(id.substr(11))
+			var g: int = whack.hit(wi)
+			if g != 0: _whack_hit_fx(wi, g)
+	elif id.begins_with("whack_diff_"):
+		whack_diff = int(id.substr(11))
+		if whack != null: _whack_close()
+		_whack_open()
+	elif id == "whack_again":
+		_whack_close()
+		_whack_open()
+	elif id == "whack_close": _whack_close()
 	elif id.begins_with("tcard"): _tower_choose(int(id.substr(5)))
 	elif id.begins_with("jcard"): _jar_choose(int(id.substr(5)))
 	elif id == "jar_help": _jar_help()
@@ -15977,6 +16048,8 @@ func _press(id: String) -> void :
 	elif id == "cling_start":
 		if not _mini_unpark("cling"): _cling_open()
 	elif id == "gazua_start": _gazua_open()
+	elif id == "whack_start":
+		if not _mini_unpark("whack"): _whack_open()
 	elif id == "cfrom_down": _pick_cling_from(-1)
 	elif id == "cfrom_up": _pick_cling_from(1)
 	elif id == "spicy_down": _pick_spicy(-1)
@@ -16944,7 +17017,7 @@ func step(delta: float) -> void :
 			stats_wait = STATS_CHECK
 			if rank.stats_due(): _send_stats()
 
-	hub_up = move_toward(hub_up, 1.0 if jar == null and tower == null and cling == null else 0.0, delta / HUB_SLIDE) if title else 1.0
+	hub_up = move_toward(hub_up, 1.0 if jar == null and tower == null and cling == null and whack == null else 0.0, delta / HUB_SLIDE) if title else 1.0
 
 	if settings_open:
 		pressed_left = maxf(0.0, pressed_left - delta)
@@ -16990,6 +17063,7 @@ func step(delta: float) -> void :
 			_tower_step(delta)
 			_dig_step(delta)
 			_cling_step(delta)
+			_whack_step(delta)
 		return
 
 	if not offer.is_empty():
@@ -19895,18 +19969,20 @@ func _draw() -> void :
 	if bread_left > 0.0 and on_board(): _draw_bread()
 
 
-	if title and jar == null and tower == null and dig == null and cling == null:
-		var seats = [] if games_open or launch or boss_open else crew_seats()
+	if title and jar == null and tower == null and dig == null and cling == null and whack == null:
+		var seats = [] if games_open or launch else crew_seats()
 		var coming = launch_busy()
 		for i in range(seats.size()):
 			if coming: _press_base(seat_spot(i))
 			_draw_pal(seats[i], seat_spot(i), (T.BUDDY_SIZE if seats[i] == "buddy" else T.FRIEND_SIZE) * HUB_K, crew_wiggle(i), float(i), true, CREW_WIGGLE_HOP)
 		if coming: _base(win_base)
 	elif up("buddy") > 0 and not title: _draw_buddy()
-	for id in friends: _draw_pal(id, pal_spot(id), T.FRIEND_SIZE, friend_pop.get(id, 0.0), 1.0 + friends.keys().find(id))
-	if not cart.is_empty() and on_board(): _draw_cart()
-	for sp in sprouts: _draw_sprout(sp)
-	if on_board(): _draw_fertile()
+	if whack == null:
+		for id in friends: _draw_pal(id, pal_spot(id), T.FRIEND_SIZE, friend_pop.get(id, 0.0), 1.0 + friends.keys().find(id))
+	if whack == null:
+		if not cart.is_empty() and on_board(): _draw_cart()
+		for sp in sprouts: _draw_sprout(sp)
+		if on_board(): _draw_fertile()
 	for l in luppyas:
 		if l.kind == "ward" and l.state == "fall" and l.t >= 0.0 and not out_of_reach(l): _draw_ward(l)
 	for l in luppyas:
@@ -19967,19 +20043,20 @@ func _draw() -> void :
 			var edge = inset + 3.0 + i * 6.0
 			draw_rect(Rect2(cx + edge, edge, T.COLUMN_W - edge * 2.0, gy - edge * 2.0), Color(FEVER_GLOW, glow * (1.0 - i * 0.2)), false, 6.0)
 
-	if on_board():
+	if on_board() and whack == null:
 		for ad in ads: _draw_ad(ad, words)
 		if bin_k > 0.0: _draw_bin()
 		for q in pests: _draw_pest(q, words)
 	for b in bits: _draw_bit(b)
 
-	if hub_shown():
+	if hub_shown() and whack == null:
 		for m in meteors: _draw_meteor(m)
 		if not hub_ad.is_empty(): _draw_fly_ad(hub_ad_box(), hub_ad.pic, hub_ad.age, 1.0, HUB_AD_PUFF)
 
 	var over_hub = hub_shown()
-	for f in floats:
-		if not (over_hub and f.get("over", false)): _draw_float(f)
+	if whack == null:
+		for f in floats:
+			if not (over_hub and f.get("over", false)): _draw_float(f)
 	if clear_age() >= 0.0: _draw_clear_burst()
 	if not title:
 		if not market_open: _draw_hud()
@@ -19987,7 +20064,7 @@ func _draw() -> void :
 		for d in words:
 			if d.get("hud", false): _draw_text(d)
 
-	if hub_shown():
+	if hub_shown() and whack == null:
 
 		var coming = launch_busy()
 		if coming: _press_base(food_icon_spot())
@@ -20193,7 +20270,7 @@ func _draw() -> void :
 		draw_style_box(box, b.rect)
 		if b.get("clip", false): _clip(false)
 		box.modulate_color = Color.WHITE
-	if hub_shown() and not boss_open:
+	if hub_shown() and whack == null:
 		for id in ["feed", "crew"]:
 			if id == "feed" and lv_end(): continue
 			_press_base(cost_icon_spot(id))
@@ -20674,6 +20751,9 @@ func _draw_title() -> void :
 		return
 	if cling != null:
 		_draw_cling()
+		return
+	if whack != null:
+		_draw_whack()
 		return
 	if games_open: return
 
@@ -21651,7 +21731,7 @@ func _draw_games_back() -> void :
 
 
 
-const PREVIEW_IDS = ["catch", "jar", "tower", "dig", "cling", "gazua"]
+const PREVIEW_IDS = ["catch", "jar", "tower", "dig", "cling", "gazua", "whack"]
 const PREVIEW_N: = 3
 const PREVIEW_HOLD: = 3.2
 const PREVIEW_FADE: = 0.8
@@ -21707,7 +21787,8 @@ func _preview_step(delta: float) -> void :
 
 func _preview_start(g: int) -> void :
 	_preview_stop()
-	if preview_video(g, 0) == null: return
+	# whack 卡没有 ogv，但要用 vid_age 驱动实时帧动画，所以放行
+	if preview_video(g, 0) == null and PREVIEW_IDS[g] != "whack": return
 	if vids.is_empty():
 		for i in range(2):
 			var v = VideoStreamPlayer.new()
@@ -21785,12 +21866,67 @@ func _draw_preview_card(g: int, d: float) -> void :
 
 
 func _draw_preview_live(g: int, r: Rect2, radius: float, a: float) -> void :
+	# whack 特例：无 ogv，用已导入的动画帧在卡片上实时逐帧播放
+	if g == vid_game and vid_game >= 0 and PREVIEW_IDS[g] == "whack":
+		_draw_whack_preview_live(g, r, radius, a)
+		return
 	var now = preview_now()
 	var frame = preview_frame(int(now.x)) if g == vid_game else null
 	var begun = clampf(vid_age / PREVIEW_START, 0.0, 1.0) if frame != null and int(now.x) == 0 else (1.0 if frame != null else 0.0)
 	if begun < 1.0: _draw_pic_round(preview_pic(g), r, radius, Color(1.0, 1.0, 1.0, a))
 	if begun > 0.0: _draw_pic_round(frame, r, radius, Color(1.0, 1.0, 1.0, a * begun))
 	if frame != null and now.y > 0.0: _draw_pic_round(preview_frame(int(now.x) + 1), r, radius, Color(1.0, 1.0, 1.0, a * now.y))
+
+
+## 卡片预览用帧纹理（peek 35 / hurt 14 / happy 8，复用 setup 已加载的动画帧）
+func _whack_prev_tex(anim: String, i: int) -> Texture2D:
+	var n: int = int(WHACK_ANIM_N.get(anim, 0))
+	if n <= 0: return null
+	return art.get("%s_%02d" % [anim, clampi(i, 0, n - 1)])
+
+
+static func _whack_ping(k: int, n: int) -> int:
+	var m := posmod(k, maxi(1, n * 2 - 2))
+	return m if m < n else n * 2 - 2 - m
+
+
+## whack 卡动态预览：底中坑位实时播动画（片段 0 探头 / 1 受击 / 2 开心）
+func _draw_whack_preview_live(g: int, r: Rect2, radius: float, a: float) -> void :
+	_draw_pic_round(preview_pic(g), r, radius, Color(1.0, 1.0, 1.0, a))
+	if vid_age < 0.0: return
+	var cycle: float = PREVIEW_HOLD + PREVIEW_FADE
+	var t: float = fposmod(vid_age, cycle)
+	var now: Vector2 = preview_now()
+	var begun: float = clampf(vid_age / PREVIEW_START, 0.0, 1.0) if int(now.x) == 0 else 1.0
+	if begun > 0.0: _draw_whack_prev_mole(r, t, posmod(int(now.x), 3), a * begun)
+	if now.y > 0.0: _draw_whack_prev_mole(r, t, posmod(int(now.x) + 1, 3), a * now.y)
+
+
+func _draw_whack_prev_mole(r: Rect2, t: float, clip: int, a: float) -> void :
+	if a <= 0.003: return
+	var tex: Texture2D = null
+	match clip:
+		0:
+			# peek：升起 0→8（0.45s）→ 停留乒乓 8↔24（2.25s）→ 缩回 24→34（0.6s）→ 藏 0.7s
+			if t < 0.45:
+				tex = _whack_prev_tex("peek", int(round(t / 0.45 * 8.0)))
+			elif t < 2.70:
+				tex = _whack_prev_tex("peek", _whack_ping(int((t - 0.45) * 10.7), 17) + 8)
+			elif t < 3.30:
+				tex = _whack_prev_tex("peek", 24 + int(round((t - 2.70) / 0.60 * 10.0)))
+			else:
+				return
+		1:
+			tex = _whack_prev_tex("hurt", _whack_ping(int(t * 14.0), 14))
+		2:
+			tex = _whack_prev_tex("happy", _whack_ping(int(t * 8.0), 8))
+	if tex == null: return
+	var w: float = r.size.x * 0.40
+	var h: float = w * float(tex.get_height()) / maxf(1.0, float(tex.get_width()))
+	# 底中坑实测：卡片内 (0.498, 0.705)
+	var bx: float = r.position.x + r.size.x * 0.498
+	var by: float = r.position.y + r.size.y * 0.705
+	draw_texture_rect(tex, Rect2(bx - w * 0.5, by - h, w, h), false, Color(1.0, 1.0, 1.0, a))
 
 
 func _draw_pic_round(tex: Texture2D, dst: Rect2, radius: float, tint: Color, part: Rect2 = Rect2(0.0, 0.0, 1.0, 1.0)) -> void :
@@ -23796,3 +23932,307 @@ func _draw_centered(font: Font, at: Vector2, text: String, size: int, color: Col
 	draw_string_outline(font, base, text, LEFT, -1, size, outline, edge)
 	draw_string(font, base, text, LEFT, -1, size, color)
 	Lang.draw_potatoes(self, font, base, text, size, color.a)
+
+
+
+# ================= 第 7 个小游戏：打地鼠 / 때려라 =================
+
+func whack_on() -> bool:
+	return title and whack != null
+
+
+const WHACK_HUD_H: = 104.0
+const WHACK_DIFF_H: = 72.0
+
+
+func whack_rect() -> Rect2:
+	var vh: float = view().y
+	var top: float = T.HUD_TOP + WHACK_HUD_H + 26.0
+	var bottom: float = vh - 196.0
+	var avail: float = maxf(320.0, bottom - top)
+	var w: float = minf(T.COLUMN_W - 44.0, avail / 1.04)
+	var h: float = w * 1.04
+	var y: float = top + (avail - h) * 0.5
+	return Rect2(Vector2(col_x() + (T.COLUMN_W - w) * 0.5, y), Vector2(w, h))
+
+
+func whack_hole_rect(i: int) -> Rect2:
+	var r: Rect2 = whack_rect()
+	var cw: float = r.size.x / 3.0
+	var ch: float = r.size.y / 3.0
+	var i3: int = clampi(i, 0, 8)
+	var col: int = i3 % 3
+	var row: int = i3 / 3
+	return Rect2(r.position.x + col * cw + 5.0, r.position.y + row * ch + 5.0, cw - 10.0, ch - 10.0)
+
+
+func whack_diff_rect(d: int) -> Rect2:
+	var r: Rect2 = whack_rect()
+	var dw: float = (r.size.x - 32.0) / 3.0
+	return Rect2(r.position.x + 8.0 + d * dw + 4.0, r.end.y + 54.0, dw - 8.0, WHACK_DIFF_H)
+
+
+func whack_end_rect() -> Rect2:
+	var r: Rect2 = whack_rect()
+	var w: float = minf(r.size.x - 36.0, 560.0)
+	var h: float = 560.0
+	return Rect2(Vector2(r.get_center().x - w * 0.5, r.get_center().y - h * 0.5), Vector2(w, h))
+
+
+func whack_units() -> int:
+	return 0 if whack == null else whack.score_units()
+
+
+func whack_end_btn_rects() -> Array:
+	var e: Rect2 = whack_end_rect()
+	var bw: float = (e.size.x - 92.0) * 0.5
+	var by: float = e.end.y - 122.0
+	return [Rect2(e.position.x + 30.0, by, bw, 84.0), Rect2(e.position.x + 62.0 + bw, by, bw, 84.0)]
+
+
+func _whack_open() -> void:
+	mini_pause = false
+	games_open = false
+	game_info_open = false
+	whack_settled = false
+	whack = Whack.new(seed_value, whack_diff)
+	whack_in = 0.0
+	whack_paid = 0
+	whack_got = 0.0
+	whack_prev = whack_best
+	_mini_log_start("때려라")
+	_picnic_start()
+
+
+func _whack_step(delta: float) -> void:
+	if whack == null: return
+	whack_in += delta
+	if mini_paused(): return
+	if whack.end >= 0.0:
+		whack.end += delta
+		if not whack_settled:
+			whack_settled = true
+			_whack_record()
+			_whack_pay()
+			_save_mini_log("때려라 끝")
+		return
+	whack.step(delta)
+
+
+func _whack_hit_fx(i: int, gain: int) -> void:
+	var hr: Rect2 = whack_hole_rect(i)
+	var p := Vector2(hr.get_center().x, hr.end.y - hr.size.y * 0.55)
+	if gain > 0:
+		_glitter(p, 12 if gain < 50 else 24, ["ffe08a", "fff3c4", "ff9ec4"])
+	elif gain < 0:
+		_glitter(p, 10, ["e8452c", "ffb199", "ffffff"])
+
+
+func _whack_pay() -> void:
+	if whack == null: return
+	var due: int = whack_units() - whack_paid
+	if due <= 0: return
+	whack_paid += due
+	_pass_add(due)
+	whack_got = minf(whack_got + _give(due, T.MINI_FOOD_CUT), FOOD_MOST)
+	_save_progress()
+
+
+func _whack_record() -> void:
+	if whack == null: return
+	if whack.score > whack_best:
+		whack_best = whack.score
+		whack_gold = whack.gold_hits
+		_save_progress()
+
+
+func _whack_close() -> void:
+	if whack == null: return
+	if not whack_settled:
+		_whack_record()
+		_whack_pay()
+	whack = null
+	whack_in = 0.0
+	whack_settled = true
+	_back_to_game(6)
+
+
+func _draw_whack() -> void:
+	if whack == null: return
+	_dst(Vector2.ZERO)
+	var r: Rect2 = whack_rect()
+
+	_draw_flat(r.grow_individual(16.0, 18.0, 16.0, 22.0), Color("6da85f"), 46.0, Color(0.08, 0.18, 0.04, 0.24))
+	_draw_flat(r.grow(7.0), Color("8ccb78"), 36.0)
+	_draw_flat(r, Color("a88057"), 30.0)
+	var soil: Texture2D = art.get("bg_field_soil")
+	if soil != null:
+		draw_texture_rect(soil, r.grow(-22.0), true, Color(1.0, 0.97, 0.93, 0.92))
+	for k in range(5):
+		var gy: float = r.position.y + r.size.y * (float(k) + 0.5) / 5.0
+		_draw_flat(Rect2(r.position.x + 14.0, gy, r.size.x - 28.0, 4.0), Color(0.30, 0.19, 0.10, 0.13), 2.0)
+
+	var clump: Texture2D = art.get("bg_field_clump")
+	if clump != null:
+		for k in range(6):
+			var gx: float = r.position.x + r.size.x * (0.09 + 0.164 * float(k))
+			var gw: float = 64.0 + 18.0 * float(k % 3)
+			var gh: float = gw * float(clump.get_height()) / maxf(1.0, float(clump.get_width()))
+			draw_texture_rect(clump, Rect2(gx - gw * 0.5, r.position.y - gh * 0.58, gw, gh), false)
+
+	for i in range(9):
+		_draw_whack_hole(i)
+
+	for f in whack.flash:
+		if int(f["v"]) == 0:
+			continue
+		var a: float = clampf(1.0 - float(f["age"]) / 0.85, 0.0, 1.0)
+		var hr: Rect2 = whack_hole_rect(int(f["i"]))
+		var cx: float = hr.get_center().x
+		var cy: float = hr.end.y - hr.size.y * 0.62 - float(f["age"]) * 104.0
+		var v: int = int(f["v"])
+		var txt: String = "漏" if v == 0 else (("+" if v > 0 else "") + str(v))
+		var col: Color = Color("7d5b3a") if v == 0 else (Color("f2a11c") if v > 0 else Color("e8452c"))
+		col.a = a
+		_draw_centered(ZH_FONT, Vector2(cx, cy), txt, 38 if v != 0 else 26, col, 9, Color(PAPER, a))
+
+	_draw_whack_hud(r)
+	if not mini_paused() and whack.end < 0.0:
+		var pb: Rect2 = mini_pause_button().rect
+		draw_style_box(boxes["button"], pb)
+		_draw_centered(ZH_FONT, pb.get_center(), "暂停", 32, Color("fff6e2"), 8, Color(0.18, 0.09, 0.03, 0.62))
+	_draw_whack_diff(r)
+	if whack.end >= 0.0:
+		_draw_whack_end(r)
+	_dst(Vector2.ZERO)
+
+
+func _draw_whack_hole(i: int) -> void:
+	# 几何完全按原版打地鼠 CSS 的比例换算；全部绝对坐标 + 椭圆多边形，不依赖 draw_set_transform
+	var hr: Rect2 = whack_hole_rect(i)
+	var cx: float = hr.get_center().x
+	var cw: float = hr.size.x
+	var ch: float = hr.size.y
+	var bot: float = hr.end.y
+
+	# ── 1. 坑口（最底层）：草环 → 土丘 → 坑沿 → 坑内 → 坑底
+	var pit_cy: float = bot - ch * 0.21
+	var prx: float = cw * 0.36
+	var pry: float = ch * 0.13
+	draw_colored_polygon(oval(Vector2(cx, pit_cy + pry * 0.12), prx * 1.34, pry * 1.42, 0.0, TAU, 44), Color("82cf8c"))
+	draw_colored_polygon(oval(Vector2(cx, pit_cy + pry * 0.12), prx * 1.22, pry * 1.30, 0.0, TAU, 44), Color("6cc178"))
+	draw_colored_polygon(oval(Vector2(cx, pit_cy + pry * 0.16), prx * 1.14, pry * 1.10, 0.0, TAU, 40), Color("b98f63"))
+	draw_colored_polygon(oval(Vector2(cx, pit_cy), prx * 1.02, pry * 0.98, 0.0, TAU, 40), Color("8a6440"))
+	draw_colored_polygon(oval(Vector2(cx, pit_cy + pry * 0.08), prx * 0.86, pry * 0.82, 0.0, TAU, 36), Color("432c1c"))
+	draw_colored_polygon(oval(Vector2(cx, pit_cy + pry * 0.18), prx * 0.62, pry * 0.56, 0.0, TAU, 36), Color("22150e"))
+
+	var ph: String = str(whack.holes[i].phase)
+	if ph == "":
+		_whack_lip(cx, cw, ch, bot)
+		return
+
+	# ── 2. 角色（中层）：原版 .mole-wrap 宽 84%，底边压进草丘里，硬切边被草吃掉
+	var kind: int = int(whack.holes[i].kind)
+	var anim: String = whack.anim_of(i)
+	var fidx: int = whack.frame_of(i)
+	var tex: Texture2D = art.get("%s_%02d" % [anim, fidx])
+	if tex == null:
+		tex = art.get("%s_00" % anim)
+	var s_bot: float = bot - ch * 0.06
+	if tex != null:
+		var sw: float = cw * 0.84
+		var sh: float = sw * float(tex.get_height()) / maxf(1.0, float(tex.get_width()))
+		var sq: float = whack.squash_of(i)
+		var dw: float = sw * sq
+		var dh: float = sh / sq
+		var tint: Color = Color.WHITE
+		if kind == 1:
+			tint = Color(1.22, 1.10, 0.72)
+		var wf: float = whack.flash_white(i)
+		if wf > 0.0:
+			tint = tint.lerp(Color(2.2, 2.2, 2.2), wf * 0.8)
+		draw_texture_rect(tex, Rect2(cx - dw * 0.5, s_bot - dh, dw, dh), false, tint)
+
+	# ── 3. 金色光环（金色露帕脚下）
+	if kind == 1:
+		var glow: float = whack.fully_up(i)
+		draw_colored_polygon(oval(Vector2(cx, s_bot - ch * 0.10), cw * 0.34, ch * 0.11, 0.0, TAU, 30),
+			Color(1.0, 0.84, 0.30, 0.22 * glow))
+
+	# ── 4. 草丘前沿（最前）：半椭圆绿丘，两端自然收尖，不要竖直硬边
+	_whack_lip(cx, cw, ch, bot)
+
+
+func _whack_lip(cx: float, cw: float, ch: float, bot: float) -> void:
+	var lip_cy: float = bot + ch * 0.04
+	var lrx: float = cw * 0.56
+	var lry: float = ch * 0.16
+	draw_colored_polygon(oval(Vector2(cx, lip_cy), lrx, lry, PI, TAU, 44), Color("6cc178"))
+	draw_polyline(oval(Vector2(cx, lip_cy), lrx, lry, PI, TAU, 44), Color("8ede9a"), 4.0, true)
+
+func _draw_whack_hud(r: Rect2) -> void:
+	var hb := Rect2(r.position.x - 6.0, T.HUD_TOP + 8.0, r.size.x - 194.0, WHACK_HUD_H)
+	_draw_flat(hb, Color("fbf3e0"), 30.0, Color(0.12, 0.06, 0.02, 0.26))
+	var row1: float = hb.position.y + 42.0
+	var row2: float = hb.position.y + 78.0
+	var left: float = hb.position.x + hb.size.x * 0.17
+	var mid: float = hb.get_center().x
+	var right: float = hb.position.x + hb.size.x * 0.83
+
+	var tm: int = maxi(0, int(ceilf(whack.time_left)))
+	var cc: Color = WARN if tm <= 10 else INK
+	_draw_centered(JUA, Vector2(left, row1), "%d:%02d" % [tm / 60, tm % 60], 48, cc, 9, PAPER)
+	_draw_centered(JUA, Vector2(mid, row1), str(whack.score), 58, INK, 9, PAPER)
+	_draw_centered(JUA, Vector2(right, row1), "x%d" % whack.combo, 46, Color("e8811f") if whack.combo >= 2 else Color(INK, 0.45), 9, PAPER)
+
+	_draw_centered(ZH_FONT, Vector2(left, row2), "剩余", 22, Color(INK, 0.55), 0, PAPER)
+	_draw_centered(ZH_FONT, Vector2(mid, row2), "分数", 22, Color(INK, 0.55), 0, PAPER)
+	_draw_centered(ZH_FONT, Vector2(right, row2), "连击", 22, Color(INK, 0.55), 0, PAPER)
+
+
+func _draw_whack_diff(r: Rect2) -> void:
+	var names: Array = ["简单", "普通", "困难"]
+	for d in range(3):
+		var dr: Rect2 = whack_diff_rect(d)
+		var on: bool = d == whack.difficulty
+		_draw_flat(dr, Color(0.16, 0.09, 0.05, 0.28) if not on else Color("e2a63a"), 22.0)
+		if on:
+			_draw_flat(dr.grow(-6.0), Color("ffd977"), 17.0)
+		_draw_centered(ZH_FONT, dr.get_center(), names[d], 32, INK if on else Color(PAPER, 0.92), 0, PAPER)
+
+
+func _draw_whack_end(r: Rect2) -> void:
+	var e: Rect2 = whack_end_rect()
+	var k: float = clampf(whack.end / 0.24, 0.0, 1.0)
+	draw_rect(Rect2(Vector2.ZERO, view()), Color(INK, 0.34 * k))
+	boxes.popup.modulate_color = Color(1.0, 1.0, 1.0, k)
+	draw_style_box(boxes.popup, e)
+	boxes.popup.modulate_color = Color.WHITE
+
+	var good: bool = whack.score >= 240
+	var ok: bool = whack.score >= 110
+	var pic: String = "lupa_strong" if good else ("result_eat" if ok else "lupa_sad")
+	var tex: Texture2D = tower_tex(pic)
+	if tex != null:
+		var ph: float = e.size.y * 0.24
+		var pw: float = ph * float(tex.get_width()) / maxf(1.0, float(tex.get_height()))
+		draw_texture_rect(tex, Rect2(e.get_center().x - pw * 0.5, e.position.y + 18.0, pw, ph), false)
+
+	var br: Array = whack_end_btn_rects()
+	draw_style_box(boxes["button_primary"], br[0])
+	draw_style_box(boxes["button"], br[1])
+	_draw_centered(ZH_FONT, br[0].get_center(), "再来一局", 32, INK, 0, PAPER)
+	_draw_centered(ZH_FONT, br[1].get_center(), "关闭", 32, INK, 0, PAPER)
+
+	var cx: float = e.get_center().x
+	_draw_centered(ZH_FONT, Vector2(cx, e.position.y + 208.0), "打地鼠结束", 50, INK, 12, PAPER)
+	_draw_centered(JUA, Vector2(cx, e.position.y + 272.0), comma(whack.score), 76, GOLD, 12, PAPER)
+	_draw_centered(JUA, Vector2(cx, e.position.y + 336.0),
+		"最高 %s · 命中 %d · 金色 %d · 黑影 %d" % [comma(whack_best), whack.hits, whack.gold_hits, whack.bad_hits],
+		24, Color(INK, 0.78), 8, PAPER)
+	var beat: bool = whack.score > whack_prev and whack_prev > 0
+	var gain: int = whack_units()
+	if beat:
+		_draw_centered(ZH_FONT, Vector2(cx, e.position.y + 382.0), "新纪录！", 30, Color("e8811f"), 9, PAPER)
+	elif gain > 0:
+		_draw_centered(JUA, Vector2(cx, e.position.y + 382.0), "红薯 +%s" % big_text(gain), 30, INK, 8, PAPER)
