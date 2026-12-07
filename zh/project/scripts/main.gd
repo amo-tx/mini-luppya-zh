@@ -72,7 +72,39 @@ const TouchKeys = preload("res://scripts/touch_keys.gd")
 const PatchLive = preload("res://scripts/patch_live.gd")
 
 const CREDITS = [["제작", "@febrero_"], ["루뺘 그림", "@monyami_"], ["시작 화면 곡", "OtoLogic"], 
-	["효과음 일부", "earshot (MIT)"], ["글꼴", "주아 · Pretendard (OFL)"], ["엔진", "Godot Engine (MIT)"]]
+	["효과음 일부", "earshot (MIT)"], ["글꼴", "주아 · Pretendard (OFL)"], ["엔진", "Godot Engine (MIT)"], 
+	["简体中文汉化", "amotx"]]
+
+# 设置 → 新手教程 / 排行榜装饰：正文按行手写（本汉化版新增，不走原韩文词典）
+const REPO_URL: = "https://github.com/amo-tx/mini-luppya-zh"
+const DOC_GUIDE: = "guide"
+const DOC_DECO: = "deco"
+const DOC_TITLE = {DOC_GUIDE: "新手教程", DOC_DECO: "排行榜装饰"}
+const DOC_LINES = {
+	DOC_GUIDE: [
+		"点露帕和红薯堆收获红薯，这是唯一货币",
+		"· 点「喂食」升级，等级越高每秒自动越多",
+		"· 「强化」提升点击、自动与暴击收益",
+		"· 「成就」按条件领奖，领完可接下一档",
+		"· 「转生」清空进度换永久点数，收益更强",
+		"· 底部卡片是帮手露帕，越多离线赚得越多",
+		"· 「小游戏」八个玩法各有独立排行榜",
+		"· 每周一 0 点重置周榜与周常露帕",
+		"· 周常露帕：点它加伤害，投喂红薯换奖励",
+		"· 设置里可换语言、帧率、震动，也能导出游戏码",
+	],
+	DOC_DECO: [
+		"装饰只影响排行榜里的显示，不影响名次成绩",
+		"· 露帕头像：名字前多一张露帕脸（50 转生点）",
+		"· 彩虹名字：名字变成七色光（400 转生点）",
+		"· 发光名次条：自己那行带光条，分三档",
+		"　  1500 / 5000 / 10000 转生点，越贵越亮",
+		"· 购买位置：转生 → 转生商店，用转生点数买",
+		"· 买完后在同一格点「关 / 开」即可隐藏或显示",
+		"· 头像与配色在排行榜的「昵称设置」里挑选",
+		"· 装饰永久有效，转生也不会消失",
+	],
+}
 
 
 
@@ -774,6 +806,7 @@ var guide: Dictionary = {}
 var tip: Dictionary = {}
 
 var credits_open: = false
+var doc_open: = ""
 var license_layer: CanvasLayer
 
 
@@ -10819,6 +10852,7 @@ func wipe_all() -> void :
 	late_bonus = 0
 	settings_open = false
 	credits_open = false
+	doc_open = ""
 	backup_open = false
 	sync_pick = {}
 	confirm = ""
@@ -13505,6 +13539,7 @@ func _back() -> void :
 		confirm = ""
 		screen_guard = 0.3
 	elif credits_open: _close_credits()
+	elif doc_open != "": doc_open = ""
 	elif rank_setup and settings_open:
 		rank_setup = false
 		_rank_say("")
@@ -13568,12 +13603,14 @@ func _close_games() -> void :
 
 func _close_credits() -> void :
 	credits_open = false
+	doc_open = ""
 
 func _open_settings(on: bool) -> void :
 	if settings_open == on: return
 	settings_open = on
 	fps_menu = false
 	credits_open = false
+	doc_open = ""
 	lang_open = false
 	rank_setup = false
 	backup_open = false
@@ -13936,6 +13973,9 @@ func _buttons_now() -> Array:
 	if settings_open and lang_open: return lang_buttons()
 
 	if rank_shown() and settings_open: return rank_buttons()
+	if settings_open and doc_open != "":
+		var dr = doc_rect()
+		return [{"id": "close_doc", "rect": Rect2(dr.position.x + 140.0, dr.end.y - 116.0, 340.0, 84.0), "frame": "button_primary"}]
 	if settings_open and credits_open:
 		var c = credits_rect()
 		return [{"id": "license", "rect": Rect2(c.position.x + 40.0, c.end.y - 128.0, 250.0, 84.0), "frame": "button"}, 
@@ -13956,6 +13996,12 @@ func _buttons_now() -> Array:
 			rows.append({"id": "fps_open", "rect": Rect2(s.position.x + 330.0, s.position.y + plan.fps, 210.0, 72.0), "frame": "button"})
 		if plan.buzz >= 0.0:
 			rows.append({"id": "buzz", "rect": Rect2(s.position.x + 330.0, s.position.y + plan.buzz, 210.0, 72.0), "frame": "button_primary" if buzz_on else "button"})
+
+		if plan.docs >= 0.0:
+			rows.append({"id": "guide", "rect": Rect2(s.position.x + 36.0, s.position.y + plan.docs, 246.0, 76.0), "frame": "button"})
+			rows.append({"id": "deco", "rect": Rect2(s.end.x - 282.0, s.position.y + plan.docs, 246.0, 76.0), "frame": "button"})
+		if plan.repo >= 0.0:
+			rows.append({"id": "repo", "rect": Rect2(s.position.x + 100.0, s.position.y + plan.repo, 380.0, 84.0), "frame": "button"})
 
 		var pair = plan.rank >= 0.0 and (plan.backup == plan.rank or plan.wipe == plan.rank)
 		if pair:
@@ -15632,6 +15678,12 @@ func tip_rect() -> Rect2:
 	if not tags.is_empty(): y = maxf(y, tags[-1].rect.end.y + 8.0)
 	return Rect2(col_x() + 60.0, y, T.COLUMN_W - 120.0, 80.0)
 
+func doc_rect() -> Rect2:
+	var lines: Array = DOC_LINES.get(doc_open, [])
+	var size = Vector2(620.0, 148.0 + lines.size() * 46.0 + 152.0)
+	return Rect2(Vector2(col_x() + (T.COLUMN_W - size.x) * 0.5, (view().y - size.y) * 0.5), size)
+
+
 func credits_rect() -> Rect2:
 
 	var size = Vector2(620.0, 128.0 + CREDITS.size() * 72.0 + 156.0)
@@ -15640,7 +15692,7 @@ func credits_rect() -> Rect2:
 
 
 func settings_closes_outside() -> bool:
-	return settings_open and confirm == "" and not lang_open and not credits_open and not rank_setup and not backup_open and not fps_menu\
+	return settings_open and confirm == "" and not lang_open and not credits_open and doc_open == "" and not rank_setup and not backup_open and not fps_menu\
 	and not rank_naming and not rank_shown()
 
 
@@ -15680,6 +15732,10 @@ func settings_plan() -> Dictionary:
 	if title and rank.enabled():
 		out.rank = y
 		y += 96.0
+	out["docs"] = y
+	y += 96.0
+	out["repo"] = y
+	y += 96.0
 	out["credits"] = y
 	y += 96.0
 
@@ -16287,6 +16343,18 @@ func _texts_now() -> Array:
 			out.append_array(feat_texts(goal_row(i), L(T.GOALS[id].name), goal_line(id), goal_progress(id), state, reward))
 		out.append({"rect": button_rect("back").grow_individual(-20.0, -10.0, -20.0, -14.0), "text": L("뒤로"), "font": JUA, "size": 36, "color": INK, "align": CENTER})
 		return out
+	if settings_open and doc_open != "":
+		var dr = doc_rect()
+		out.append({"rect": Rect2(dr.position.x + 40.0, dr.position.y + 34.0, dr.size.x - 80.0, 62.0), "text": DOC_TITLE.get(doc_open, ""), "font": JUA, "size": 44, "color": INK, 
+			"align": CENTER})
+		var lines: Array = DOC_LINES.get(doc_open, [])
+		for i in range(lines.size()):
+			var line: String = lines[i]
+			out.append({"rect": Rect2(dr.position.x + 48.0, dr.position.y + 112.0 + i * 46.0, dr.size.x - 96.0, 40.0), "text": line, "font": BODY, 
+				"size": fit_size(BODY, line, 24, dr.size.x - 96.0), "color": Color(INK, 0.86), "align": LEFT})
+		out.append({"rect": button_rect("close_doc").grow_individual(-16.0, -10.0, -16.0, -14.0), "text": L("닫기"), "font": JUA, "size": 36, "color": INK, 
+			"align": CENTER})
+		return out
 	if settings_open and credits_open:
 		var c = credits_rect()
 		out.append({"rect": Rect2(c.position.x + 40.0, c.position.y + 40.0, c.size.x - 80.0, 64.0), "text": L("만든 이"), "font": JUA, "size": 46, "color": INK, 
@@ -16361,6 +16429,18 @@ func _texts_now() -> Array:
 				"align": CENTER})
 		out.append({"rect": button_rect("credits").grow_individual(-16.0, -10.0, -16.0, -14.0), "text": L("만든 이"), "font": JUA, "size": 32, "color": INK, 
 			"align": CENTER})
+		if button_rect("guide").has_area():
+			out.append({"rect": button_rect("guide").grow_individual(-16.0, -10.0, -16.0, -14.0), "text": "新手教程", "font": JUA, "size": 32, "color": INK, 
+				"align": CENTER})
+		if button_rect("deco").has_area():
+			out.append({"rect": button_rect("deco").grow_individual(-16.0, -10.0, -16.0, -14.0), "text": "排行装饰", "font": JUA, "size": 32, "color": INK, 
+				"align": CENTER})
+		if button_rect("repo").has_area():
+			var rb = button_rect("repo").grow_individual(-14.0, -8.0, -14.0, -10.0)
+			out.append({"rect": Rect2(rb.position.x, rb.position.y + 3.0, rb.size.x, 34.0), "text": "汉化项目 · 检查更新", "font": JUA, "size": 29, "color": INK, 
+				"align": CENTER})
+			out.append({"rect": Rect2(rb.position.x, rb.position.y + 37.0, rb.size.x, 26.0), "text": "github.com/amo-tx/mini-luppya-zh", "font": BODY, "size": fit_size(BODY, "github.com/amo-tx/mini-luppya-zh", 19, rb.size.x), "color": Color(INK, 0.5), 
+				"align": CENTER})
 		if button_rect("artist").has_area():
 			out.append({"rect": button_rect("artist").grow_individual(-16.0, -10.0, -16.0, -14.0), "text": L("작가 소개"), "font": JUA, "size": 32, "color": INK, 
 				"align": CENTER})
@@ -16934,6 +17014,10 @@ func _press(id: String) -> void :
 	elif id == "settings": _open_settings(true)
 	elif id == "credits": credits_open = true
 	elif id == "close_credits": _close_credits()
+	elif id == "repo": OS.shell_open(REPO_URL)
+	elif id == "guide": doc_open = DOC_GUIDE
+	elif id == "deco": doc_open = DOC_DECO
+	elif id == "close_doc": doc_open = ""
 
 	elif id == "artist":
 		_open_settings(false)
@@ -21669,6 +21753,9 @@ func _draw() -> void :
 	if settings_open and lang_open:
 		_dim()
 		draw_style_box(boxes.popup, lang_rect())
+	elif settings_open and doc_open != "":
+		_dim()
+		draw_style_box(boxes.popup, doc_rect())
 	elif settings_open and credits_open:
 		_dim()
 		draw_style_box(boxes.popup, credits_rect())
