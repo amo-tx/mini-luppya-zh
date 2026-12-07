@@ -15,8 +15,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GDRE = os.path.join(ROOT, "tools", "gdre", "gdre_tools.exe")
 SRC = os.path.join(ROOT, "work", "live_web_index.pck")
 OUT = os.path.join(ROOT, "work", "index_sort.pck")
-GDC = os.environ.get("LUPPYA_GDC_DIR", os.path.join(ROOT, "work", "final472", "scripts"))
+GDC = os.environ.get("LUPPYA_GDC_DIR", os.path.join(ROOT, "work", "exp472b", "scripts"))
 FONT = os.path.join(ROOT, "work", "zh_fonts")
+
+# 汉化精灵图（顶部韩文「와작와작」已重制为中文「啊呜啊呜」）
+TEX = os.path.join(ROOT, "work", "webtex", ".godot", "imported")
+ZH_TEXTURES = [
+    "friend_bomber.png-e23938e775bdbb1614ef457c69f97d59.ctex",
+    "friend_hamster.png-35607f03405deb8724b3f50d1b19fdb6.ctex",
+    "friend_scarecrow.png-9bfa3b3e31021cf0a5c276d5079f7578.ctex",
+]
 
 
 def main():
@@ -34,6 +42,10 @@ def main():
     cmd.append("--patch-file=%s=res://.godot/imported/ZCOOLKuaiLe-Regular.ttf-514cd62e906f01188e726a933201eba0.fontdata" %
                os.path.join(FONT, ".godot", "imported",
                             "ZCOOLKuaiLe-Regular.ttf-514cd62e906f01188e726a933201eba0.fontdata"))
+
+    # 汉化精灵图
+    for ct in ZH_TEXTURES:
+        cmd.append("--patch-file=%s=res://.godot/imported/%s" % (os.path.join(TEX, ct), ct))
 
     print("patch 文件数:", len([c for c in cmd if c.startswith("--patch-file")]))
     r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
