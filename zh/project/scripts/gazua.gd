@@ -657,7 +657,8 @@ func _got(ok: bool, b: Dictionary) -> void :
 
 
 func _earn(r: int, gained: float) -> void :
-	m.gazua_profit += gained
+
+	m.gazua_profit = clampf(m.gazua_profit + gained, - m.FOOD_MOST, m.FOOD_MOST)
 
 	if gained > 0.0: m.gazua_won = minf(m.gazua_won + gained, m.FOOD_MOST)
 	elif gained < 0.0: m.gazua_lost = minf(m.gazua_lost - gained, m.FOOD_MOST)
@@ -665,7 +666,7 @@ func _earn(r: int, gained: float) -> void :
 	if day != m.gazua_day:
 		m.gazua_day = day
 		m.gazua_today = 0.0
-	m.gazua_today += gained
+	m.gazua_today = clampf(m.gazua_today + gained, - m.FOOD_MOST, m.FOOD_MOST)
 	m.rank.offer("gazua", {"profit": floorf(m.gazua_today), "day": day})
 
 
@@ -685,11 +686,18 @@ func _settle(bet: Dictionary, hit: Array) -> float:
 		got = staked
 	m.food = minf(m.food + got, m.FOOD_MOST)
 	_earn(int(hit[0]), got - staked)
+	m._pass_add(pass_points(staked, got - staked, m.unit_food()))
 
 	m.gazua_replay = {"r": int(hit[0]), "a": bet.a.duplicate(), "row": hit.duplicate(), "po": [], "pa": 0.0, "sh": shield}
 	m.gazua_bet = m.gazua_none()
 	m._save_progress()
 	return shield
+
+
+static func pass_points(staked: float, gained: float, unit: float) -> int:
+	if unit <= 0.0 or staked < unit: return 0
+	var more = floori(log(1.0 + maxf(gained, 0.0) / unit) / log(2.0)) if gained > 0.0 else 0
+	return mini(T.GAZUA_PASS_BASE + more, T.GAZUA_PASS_MOST)
 
 
 func _settle_pick(pk: Dictionary, row: Array) -> float:
@@ -907,6 +915,17 @@ func _finish_show() -> void :
 func show_live() -> bool:
 	for lane in lanes:
 		if lane.want or lane.mode == "show": return true
+	return false
+
+
+func show_pending() -> bool:
+	return launch_at >= 0.0 and done_t < 0.0
+
+
+func open_live() -> bool:
+	for lane in lanes:
+		if lane.rider == "in": return true
+		if lane.kind == "open" and (lane.want or lane.mode == "show"): return true
 	return false
 
 
@@ -1933,13 +1952,14 @@ func press(id: String) -> void :
 			sel = -1
 			return
 
-		if show_live():
-			m.sound.play("hit", 1.8, -10.0)
-			return
+		if open_live():
+			_finish_show()
+			if id.begins_with("gz_sky_"): return
 		if not can_open():
 			m.sound.play("hit", 1.8, -10.0)
 			return
-		_finish_show()
+
+		if not show_live(): _finish_show()
 		open_window(int(id.substr(7)))
 	elif id.begins_with("gz_chip_"):
 
@@ -1958,7 +1978,8 @@ func open_window(i: int) -> void :
 	sel = i
 	frac = 0.0
 	win_t = 0.0
-	win_food = minf(food_keep, m.food)
+
+	win_food = m.food if show_pending() else minf(food_keep, m.food)
 
 
 func back() -> void :
@@ -1991,8 +2012,10 @@ func _go(undo: bool) -> void :
 	var lane = lanes[i]
 	var was = bet_next(i) > 0.0
 	var b: Dictionary = m.gazua_bet.duplicate(true)
+	var undo_back: = 0.0
 	if undo:
 		var back: float = b.a[i]
+		undo_back = back
 		b.a[i] = 0.0
 		m.food = minf(m.food + back, m.FOOD_MOST)
 		for j in range(3): flyers.append({"from": Vector2(lane_x(i) + lane.dx, lane.y - craft_h() * 0.5), "t": 0.0, "delay": j * 0.06})
@@ -2010,7 +2033,8 @@ func _go(undo: bool) -> void :
 		b.r = round_n + 1
 		b.a[i] += put
 		m.food = maxf(0.0, m.food - put)
-		food_shown = m.food
+
+		food_shown = maxf(0.0, food_shown - put) if show_pending() else m.food
 		lane.result = false
 
 		if not was and lane.rider == "wait" and lane.mode != "gone": _hop(lane, "on")
@@ -2018,7 +2042,9 @@ func _go(undo: bool) -> void :
 			lane.hop = 0.0
 			lane.press = 0.0
 	m.gazua_bet = b
-	food_keep = m.food
+	if not show_pending(): food_keep = m.food
+	elif undo: food_keep = minf(food_keep + undo_back, m.FOOD_MOST)
+	else: food_keep = food_shown
 	m._save_progress()
 	m.sound.play("buy")
 	sel = -1

@@ -20,6 +20,8 @@ var since: = 0.0
 var send_left: = 0.0
 var look_left: = 0.0
 var looking: = false
+var last_open: = false
+var fresh_at: = -1000000000.0
 var giving: = false
 var give_wait: = 0.0
 var give_fly: = 0.0
@@ -31,16 +33,7 @@ var week_busy: = false
 
 
 
-const ART_SIDE: = 2048
-const ART_KEEP: = 3
-const ART_RETRY: = 60.0
-const ART_TALL: = 1.6
-const ART_TEX_SIDE: = 1024
-var art_dir: = "user://boss_art/"
-var art_hash: = ""
-var art_tex: Texture2D = null
-var art_busy: = false
-var art_tried: Dictionary = {}
+var art_texs: Dictionary = {}
 
 func _init(main) -> void :
 	m = main
@@ -56,21 +49,27 @@ static func _people(raw) -> Array:
 	if not (raw is Array): return out
 	for r in raw:
 		if not (r is Dictionary): continue
-		out.append({"name": str(r.get("name", "")).left(24), "rainbow": r.get("rainbow", false) == true, "amount": _num(r.get("amount", 0)), "icon": Rank.icon_of(r.get("icon", -1))})
+		out.append({"name": str(r.get("name", "")).left(24), "rainbow": r.get("rainbow", false) == true, "amount": _num(r.get("amount", 0)), "icon": _look_of(Rank.icon_of(r.get("icon", -1)))})
 		if out.size() >= 3: break
 	return out
 
 
+
+static func _look_of(n: int) -> int:
+	return T.MY_LOOKS.find(T.LOOK_IDS[n]) if n >= 0 and n < T.LOOK_IDS.size() else -1
+
 static func _art_name(x) -> String:
-	if not (x is String): return ""
-	var r = RegEx.new()
-	r.compile("^[0-9a-f]{16}$")
-	return x if r.search(x) != null else ""
+	return x if x is String and x in T.MY_LOOKS else ""
+
 
 static func clean_prize(raw) -> Dictionary:
 	if not (raw is Dictionary) or not (raw.get("week") is String) or _whole(raw.get("n", 0)) < 1: return {}
-	return {"week": str(raw.week), "n": _whole(raw.n), "lumps": mini(_whole(raw.get("lumps", 0)), 99), "shields": mini(_whole(raw.get("shields", 0)), 99), 
-		"rebirths": mini(_whole(raw.get("rebirths", 0)), 99)}
+	return {"week": str(raw.week), "n": _whole(raw.n), "lumps": snappedf(minf(_num(raw.get("lumps", 0)), 99.0), 0.01), "shields": mini(_whole(raw.get("shields", 0)), 99), 
+		"rebirths": mini(_whole(raw.get("rebirths", 0)), 99), "art": _art_name(raw.get("art")), "away": _flag(raw.get("away"))}
+
+
+static func _flag(x) -> bool:
+	return (x is bool and x) or ((x is float or x is int) and float(x) == 1.0)
 
 
 static func clean(raw) -> Dictionary:
@@ -87,7 +86,7 @@ static func clean(raw) -> Dictionary:
 	return {
 		"week": str(raw.week), "n": maxi(1, _whole(raw.get("n", 1))), "stage": str(raw.stage), "art": _art_name(raw.get("art")), 
 		"need": _num(raw.get("need", 0)), "given": _num(raw.get("given", 0)), "hp": _num(raw.get("hp", 0)), "hit": _num(raw.get("hit", 0)), 
-		"calm": clampf(_num(raw.get("calm", 0)), 0.0, 1.0), "caught": _whole(raw.get("caught", 0)), "people": _whole(raw.get("people", 0)), 
+		"calm": clampf(_num(raw.get("calm", 0)), 0.0, 1.0), "caught": _whole(raw.get("caught", 0)), "last_caught": _whole(raw.get("last_caught", -1)) if raw.has("last_caught") else -1, "people": _whole(raw.get("people", 0)), 
 		"givers": _people(raw.get("givers")), "tappers": _people(raw.get("tappers")), 
 		"me": {"give": _num(me.get("give", 0)), "give_rank": _whole(me.get("give_rank", 0)), "tap": _num(me.get("tap", 0)), "tap_rank": _whole(me.get("tap_rank", 0))}, 
 		"prizes": prizes, "next": {"need": _num(nx.get("need", 0)), "hp": _num(nx.get("hp", 0))}, "ends": _num(raw.get("ends", 0)), 
@@ -138,6 +137,8 @@ func give_room() -> float:
 
 
 const EASE_SECS: = 1.0
+
+const EASE_CALL_SECS: = T.BOSS_LOOK_EVERY
 var ease_key: = ""
 var ease_prev: = 0.0
 var ease_lag: = 0.0
@@ -170,7 +171,7 @@ func _ease_step(delta: float) -> void :
 		var jump = cur - ease_prev - ease_own
 		if jump > 0.5:
 			ease_lag -= jump
-			ease_rate = absf(ease_lag) / EASE_SECS
+			ease_rate = absf(ease_lag) / (EASE_CALL_SECS if stage() == "call" else EASE_SECS)
 		elif jump < -0.5:
 			ease_lag = 0.0
 	ease_prev = cur
@@ -191,16 +192,32 @@ func step(delta: float, open: bool) -> void :
 	_ease_step(delta)
 	_fever_step(delta)
 	if not m.rank.enabled(): return
-	_art_sync()
+	last_open = open
 	since += delta
+
+	look_left -= delta
 	send_left -= delta
-	if send_left <= 0.0:
+
+	if send_left <= 0.0 or (taps > 0 and flying == 0 and stage() == "hit" and shown_hit() >= float(info.hp)):
 		send_left = T.BOSS_SEND_EVERY
 		flush()
-	look_left -= delta
 	if look_left <= 0.0:
-		look_left = T.BOSS_LOOK_EVERY if open else (T.BOSS_HUB_LOOK_CATCH if _look_often() else T.BOSS_HUB_LOOK_EVERY)
+		look_left = _look_gap(open)
 		look()
+
+func _look_gap(open: bool) -> float:
+	return T.BOSS_LOOK_EVERY if open else (T.BOSS_HUB_LOOK_CATCH if _look_often() else T.BOSS_HUB_LOOK_EVERY)
+
+
+func _fresh(now: Dictionary) -> void :
+	info = now
+	fresh_at = Time.get_ticks_msec() / 1000.0
+	look_left = _look_gap(last_open)
+	m._boss_seen()
+
+
+func fresh_within(secs: float) -> bool:
+	return Time.get_ticks_msec() / 1000.0 - fresh_at < secs
 
 
 func _look_often() -> bool:
@@ -218,7 +235,7 @@ static func clean_week(raw) -> Dictionary:
 			if not (r is Dictionary): continue
 
 			rows.append([str(r.get("name", "")).left(24), -1, _num(r.get("amount", 0)), {}, 1 if r.get("rainbow", false) == true else 0, r.get("me", false) == true, 
-				Rank.icon_of(r.get("icon", -1))])
+				Rank.icon_of(r.get("icon", -1)), Rank.bar_of(r.get("bar", 0))])
 			if rows.size() >= 100: break
 		out[key] = {"top": rows, "rank": _whole(one.get("rank", 0)), "amount": _num(one.get("amount", 0)), "people": _whole(one.get("people", 0))}
 	return out
@@ -247,8 +264,7 @@ func _took(status: int, body: Dictionary) -> void :
 	if status != 200: return
 	var now = clean(body)
 	if now.is_empty(): return
-	info = now
-	m._boss_seen()
+	_fresh(now)
 
 
 func _fever_step(delta: float) -> void :
@@ -282,7 +298,7 @@ func flush() -> void :
 	fever_taps = 0
 	flying = n
 	fever_flying = nf
-	var body = {"device": m.rank.device(), "taps": n, "fever": nf, "since": snappedf(maxf(since, 1.0), 0.01), "calm": m.boss_calm(), "hunt": m.boss_hunt()}
+	var body = {"device": m.rank.device(), "taps": n, "fever": nf, "since": snappedf(maxf(since, 1.0), 0.01), "calm": 0.0, "hunt": m.boss_hunt()}
 	since = 0.0
 	m.rank._send("POST", "/boss_tap", body, func(status: int, reply: Dictionary):
 		flying = 0
@@ -290,9 +306,7 @@ func flush() -> void :
 		if status == 200:
 			online = true
 			var now = clean(reply.get("boss"))
-			if not now.is_empty():
-				info = now
-				m._boss_seen()
+			if not now.is_empty(): _fresh(now)
 		elif status == 409 or status == 400:
 			online = true
 			look()
@@ -316,7 +330,8 @@ func send_give() -> void :
 	give_wait -= n
 	give_fly = n
 	giving = true
-	m.rank._send("POST", "/boss_give", {"device": m.rank.device(), "amount": n, "calm": m.boss_calm(), "hunt": m.boss_hunt()}, func(status: int, reply: Dictionary):
+
+	m.rank._send("POST", "/boss_give", {"device": m.rank.device(), "amount": n, "calm": 0.0}, func(status: int, reply: Dictionary):
 		giving = false
 		give_fly = 0.0
 		if status == 200:
@@ -324,9 +339,7 @@ func send_give() -> void :
 			var used = clampf(_num(reply.get("used", 0)), 0.0, n)
 			if used < n: m._boss_refund(n - used)
 			var now = clean(reply.get("boss"))
-			if not now.is_empty():
-				info = now
-				m._boss_seen()
+			if not now.is_empty(): _fresh(now)
 			if stage() == "call" and give_room() >= 1.0: send_give()
 			else: _refund_wait()
 		else:
@@ -336,6 +349,28 @@ func send_give() -> void :
 				online = true
 				look()
 			else: online = status != 0)
+
+
+
+var filling: = false
+func fill(cost: int) -> bool:
+	if filling or stage() != "call" or give_room() < 1.0 or not m.rank.enabled(): return false
+	filling = true
+	var want = maxf(float(info.need) * 2.0, 1.0)
+	m.rank._send("POST", "/boss_give", {"device": m.rank.device(), "amount": want, "calm": 0.0, "n": int(info.n)}, func(status: int, reply: Dictionary):
+		filling = false
+		var used = 0.0
+		if status == 200:
+			online = true
+			used = clampf(_num(reply.get("used", 0)), 0.0, want)
+			var now = clean(reply.get("boss"))
+			if not now.is_empty(): _fresh(now)
+		elif status == 409 or status == 400:
+			online = true
+			look()
+		else: online = status != 0
+		m._boss_filled(cost, used))
+	return true
 
 
 func _refund_wait() -> void :
@@ -353,10 +388,40 @@ func claim() -> bool:
 			online = true
 			var got = clean_prize(reply.get("prize"))
 			_drop(p)
-			if not got.is_empty(): m._boss_prize(got)
+			if not got.is_empty():
+				got["fevers"] = 1 if m.boss_fever_roll(got) else 0
+				m._boss_prize(got)
 		elif status == 409 or status == 404 or status == 400:
 			online = true
 			_drop(p)
+		else: online = status != 0)
+	return true
+
+
+
+func claim_all() -> bool:
+	if claiming or prize().is_empty() or not m.rank.enabled(): return false
+	claiming = true
+	m.rank._send("POST", "/boss_claim_all", {"device": m.rank.device()}, func(status: int, reply: Dictionary):
+		claiming = false
+		if status == 200:
+			online = true
+			var sum = {"lumps": 0.0, "shields": 0, "rebirths": 0, "fevers": 0}
+			var got_any = false
+			for raw in (reply.get("prizes", []) if reply.get("prizes") is Array else []):
+				var one = clean_prize(raw)
+				if one.is_empty(): continue
+				got_any = true
+				sum.lumps += one.lumps
+				sum.shields += one.shields
+				sum.rebirths += one.rebirths
+				if m.boss_fever_roll(one): sum.fevers += 1
+			if not info.is_empty(): info.prizes = []
+			if got_any: m._boss_prize(sum)
+			else: look()
+		elif status == 404 and str(reply.get("error", "")) == "not_found":
+			online = true
+			claim()
 		else: online = status != 0)
 	return true
 
@@ -366,82 +431,10 @@ func _drop(p: Dictionary) -> void :
 
 
 
-var art_last: Texture2D = null
 func art_texture() -> Texture2D:
-	if m.boss_won(): return art_last
-	var want = str(info.get("art", "")) if not info.is_empty() else ""
-	art_last = art_tex if want != "" and want == art_hash else null
-	return art_last
-
-
-func _art_sync() -> void :
-	if info.is_empty(): return
-	var want = str(info.get("art", ""))
-	if want == "" or want == art_hash or art_busy: return
-	var path = art_dir + want + ".png"
-	if FileAccess.file_exists(path):
-		if _art_use(FileAccess.get_file_as_bytes(path), want): return
-		DirAccess.remove_absolute(path)
-	if art_tried.has(want) and Time.get_ticks_msec() - int(art_tried[want]) < int(ART_RETRY * 1000.0): return
-	art_busy = true
-	_art_fetch(want, func(status: int, bytes: PackedByteArray):
-		art_busy = false
-		if status == 200 and _art_use(bytes, want):
-			art_tried.erase(want)
-			_art_save(want, bytes)
-		else:
-			art_tried[want] = Time.get_ticks_msec())
-
-
-func _art_use(bytes: PackedByteArray, want: String) -> bool:
-	if bytes.size() < 33 or bytes.slice(0, 8) != PackedByteArray([137, 80, 78, 71, 13, 10, 26, 10]): return false
-	var img = Image.new()
-	if img.load_png_from_buffer(bytes) != OK: return false
-	var w = img.get_width()
-	var h = img.get_height()
-	if w < 1 or h < 1 or w > ART_SIDE or h > ART_SIDE: return false
-	if float(h) / float(w) > ART_TALL or float(w) / float(h) > ART_TALL: return false
-	if maxi(w, h) > ART_TEX_SIDE:
-		var k = float(ART_TEX_SIDE) / float(maxi(w, h))
-		img.resize(maxi(1, int(w * k)), maxi(1, int(h * k)), Image.INTERPOLATE_LANCZOS)
-	art_tex = ImageTexture.create_from_image(img)
-	art_hash = want
-	return true
-
-func _art_save(want: String, bytes: PackedByteArray) -> void :
-	DirAccess.make_dir_recursive_absolute(art_dir)
-	var file = FileAccess.open(art_dir + want + ".png", FileAccess.WRITE)
-	if file == null: return
-	file.store_buffer(bytes)
-	file.close()
-
-	var others: Array = []
-	for f in DirAccess.get_files_at(art_dir):
-		if f.ends_with(".png") and f != want + ".png": others.append(f)
-	others.sort_custom( func(a, b): return FileAccess.get_modified_time(art_dir + a) > FileAccess.get_modified_time(art_dir + b))
-	for i in range(ART_KEEP - 1, others.size()):
-		DirAccess.remove_absolute(art_dir + others[i])
-
-
-func _art_fetch(hash: String, done: Callable) -> void :
-	var route = "/boss_art?h=" + hash
-	var rank = m.rank
-	if rank.fake.is_valid():
-		var answer: Array = rank.fake.call("GET", route, {})
-		var one = answer[1] if answer[1] is Dictionary else {}
-		var png = one.get("png", PackedByteArray())
-		done.call(int(answer[0]), png if png is PackedByteArray else PackedByteArray())
-		return
-	if not rank.enabled() or not rank.is_inside_tree():
-		done.call(0, PackedByteArray())
-		return
-	var request = HTTPRequest.new()
-	request.timeout = 20.0
-	request.body_size_limit = 2 * 1024 * 1024
-	rank.add_child(request)
-	request.request_completed.connect( func(result: int, code: int, _headers: PackedStringArray, raw: PackedByteArray):
-		request.queue_free()
-		done.call(code if result == HTTPRequest.RESULT_SUCCESS else 0, raw))
-	if request.request(rank.server.trim_suffix("/") + route) != OK:
-		request.queue_free()
-		done.call(0, PackedByteArray())
+	var want = str(prize().get("art", "")) if m.boss_won() else (str(info.get("art", "")) if not info.is_empty() else "")
+	if want == "": return null
+	if not art_texs.has(want):
+		var path = "res://assets/sprites/%s.png" % want
+		art_texs[want] = load(path) if ResourceLoader.exists(path) else null
+	return art_texs[want]

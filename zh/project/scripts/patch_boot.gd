@@ -9,7 +9,15 @@ extends Node
 
 
 
+
+
 const BUILD: = "1.5"
+const NAME_FROM: = 16
+
+static func patch_name(n: int) -> String:
+	if n < NAME_FROM: return "%s.%d" % [BUILD, n]
+	var parts = BUILD.split(".")
+	return "%s.%d.%d" % [parts[0], int(parts[1]) + 1 + (n - NAME_FROM) / 10, (n - NAME_FROM) % 10]
 const SERVER: = "https://mini-luppya-rank.febrero0713.workers.dev"
 const LIST: = "/patches/list.json"
 const MAIN: = "res://scenes/main.tscn"
@@ -44,6 +52,9 @@ var state: = {}
 var loaded: = 0
 var why: = ""
 var done: = false
+var ask_first: = false
+var busy: = false
+var settled: = false
 var _label: Label
 var _layer: CanvasLayer
 var _req: HTTPRequest
@@ -95,6 +106,22 @@ func run() -> void :
 	if state.get("pending", false) and int(state.get("applied", 0)) > 0:
 		state.tries = int(state.get("tries", 0)) + 1
 		if state.tries >= 2: _drop("켜다 꺼짐")
+
+
+	if ask_first:
+		await _sync()
+		_apply()
+		_finish()
+	else:
+		_apply()
+		_finish()
+		await _sync()
+	settled = true
+
+
+
+func _sync() -> void :
+	busy = true
 	var answer = await _ask(LIST, ASK_WAIT)
 	if answer[0] == 200:
 		var list = JSON.parse_string(answer[1].get_string_from_utf8())
@@ -106,8 +133,7 @@ func run() -> void :
 			if int(state.get("applied", 0)) > 0: _drop("서버에 없음")
 		elif _newer(entry):
 			await _fetch(entry)
-	_apply()
-	_finish()
+	busy = false
 
 
 

@@ -21,6 +21,11 @@ const SAFE_RUSH: = 5.0
 const FPS_CHOICES: = [30, 60, 120]
 const FPS_DEFAULT: = 60
 
+const IDLE_FPS: = 30
+const IDLE_AFTER: = 5.0
+
+const SCREEN_KEEP_FOR: = 3600.0
+
 
 const TEXT_GROW: = 1.2
 const TEXT_GROW_FROM: = 24
@@ -516,7 +521,7 @@ const SHARD_KING: = 10
 
 
 
-const CLEAR_SECONDS: = 375.0
+const CLEAR_SECONDS: = 562.5
 const CLEAR_TAPS: = 1875.0
 const SPICY_FOOD: = 0.2
 
@@ -534,11 +539,23 @@ const JAR_SHARE: = 100.0
 
 
 
-const MINI_FOOD_CUT: = 0.8
-const CLING_FOOD_CUT: = 0.6
 
 
-const MINI_REBIRTH_STEP: = 0.015
+
+
+
+
+const MINI_FOOD_X: = {"catch": 5.33, "jar": 8.05, "tower": 3.73, "dig": 5.09, "cling": 4.94, "sort": 6.67}
+
+
+const SORT_SEG_UNITS: = 4
+const SORT_BIG_UNITS: = 8
+const MINI_FOOD_MID: = {"catch": 164.0, "jar": 2105.0, "tower": 69.0, "dig": 401.0, "cling": 12.0}
+const MINI_FOOD_TOP: = 3.0
+const MINI_FOOD_FROM: = 20.0
+
+
+const MINI_REBIRTH_STEP: = 0.005
 const MINI_REBIRTH_CAP: = 100
 
 
@@ -990,7 +1007,8 @@ const TAP_GROW: = 1.05
 
 
 
-const TAP_CREW_SHARE: = 0.2
+
+const TAP_CREW_SHARE: = 0.3
 
 
 const TAP_POTATOES: = 2
@@ -1004,7 +1022,10 @@ const TAP_LUCKY_CALM: = 0.6
 const TAP_LUCKY_POTATOES_AGAIN: = 3
 const TAP_LUCKY_GLITTER_AGAIN: = 4
 
+
+
 const SPARKS_MOST: = 140
+const POTATOES_MOST: = 80
 const TAP_FLOATS_MOST: = 8
 const FEED_COST: = 300.0
 const FEED_GROW: = 1.12
@@ -1045,16 +1066,28 @@ const FEED_HOLD_QUIET_DB: = -18.0
 
 
 
+
+
+
+
 const LOOK_EVERY: = 6
-const LOOK_FINAL_LV: = 200
+const LOOK_STEP_LV: = 200
+const LOOK_TAIL_LV: = [197, 200, 205, 210, 215, 220]
+const LOOK_FINAL_LV: = 220
 const MY_LOOKS: = ["lupa_weak", "lupa_sad", "look_flat", "look_desk", "lupa_basic", "lupa_2", "lupa_extra1", "result_eat", 
 	"lupa_extra2", "lupa_extra5", "lupa_extra6", "lupa_guard", "lupa_burrower", "lupa_drummer", "lupa_skirmisher", "look_hot", 
 	"lupa_splitter", "lupa_extra3", "look_blanket", "lupa_sleep", "look_suit", "elite_2", "elite_1", "lupa_barrier", 
 	"lupa_extra4", "boss", "lupa_waterer", "elite_3", "look_plump", "lupa_strong", "look_comet", "look_moon", 
-	"look_basket", "look_final", "look_999"]
+	"look_basket", "look_burger", "look_spin", "look_bowl", "look_cabbage", "look_persimmon", "look_final", "look_999"]
+
+const LOOK_IDS: = ["lupa_weak", "lupa_sad", "look_flat", "look_desk", "lupa_basic", "lupa_2", "lupa_extra1", "result_eat", 
+	"lupa_extra2", "lupa_extra5", "lupa_extra6", "lupa_guard", "lupa_burrower", "lupa_drummer", "lupa_skirmisher", "look_hot", 
+	"lupa_splitter", "lupa_extra3", "look_blanket", "lupa_sleep", "look_suit", "elite_2", "elite_1", "lupa_barrier", 
+	"lupa_extra4", "boss", "lupa_waterer", "elite_3", "look_plump", "lupa_strong", "look_comet", "look_moon", 
+	"look_basket", "look_final", "look_999", "look_spin", "look_bowl", "look_cabbage", "look_persimmon", "look_burger"]
 const MY_SIZE: = [360.0, 369.0, 378.0, 387.0, 396.0, 405.0, 413.0, 422.0, 431.0, 440.0, 449.0, 458.0, 467.0, 476.0, 485.0, 494.0, 
 	502.0, 511.0, 520.0, 529.0, 538.0, 547.0, 556.0, 565.0, 574.0, 583.0, 592.0, 600.0, 609.0, 618.0, 627.0, 636.0, 
-	641.0, 645.0, 660.0]
+	641.0, 642.0, 643.0, 644.0, 645.0, 646.0, 647.0, 660.0]
 
 
 const LOOK_END: = "look_999"
@@ -1073,6 +1106,7 @@ const END_CHEER_PX: = 44.0
 
 
 const LOOK_LATE_EVERY: = 50
+const RING_FROM_LV: = 200
 const RING_TIERS: = 16
 const RING_COLS: = [["b9e38c", "6fae4b"], ["a6d4f7", "5a98d4"], ["ffd866", "d9981e"], ["ffb7d0", "dd6f9a"]]
 const RING_WIDEN: = 0.005
@@ -1089,20 +1123,27 @@ const RIBBON_TAIL: = [14.0, 22.0, 6.0, 11.0]
 
 
 const RARE_LOOKS: = ["look_moon", "look_comet", "look_desk", "look_hot", "look_suit", "lupa_sleep", "lupa_strong", "lupa_barrier", 
-	"elite_3", "lupa_drummer", "lupa_2", "result_eat", "look_blanket", "look_basket", "lupa_skirmisher"]
+	"elite_3", "lupa_drummer", "lupa_2", "result_eat", "look_blanket", "look_basket", "lupa_skirmisher", 
+	"look_burger", "look_bonk", "look_toast"]
+
 
 
 
 
 
 const RARE_QUIET: = 90.0
-const RARE_PER_SEC: = 0.005
-const RARE_PER_TAP: = 0.000125
+const RARE_PER_SEC: = 0.00625
+const RARE_PER_TAP: = 0.00015625
 const RARE_TAP_CAP: = 12.0
 const RARE_CEIL: = 600.0
 const RARE_STAY: = 12.0
 const RARE_BLINK: = 3.0
 const RARE_SIZE: = 190.0
+
+
+
+
+
 
 
 
@@ -1119,7 +1160,7 @@ const RARE_POWERS: = {
 	"look_desk": {"name": "느긋한 오후", "weight": 1.0, "time": 300.0, "often": 3.0}, 
 	"look_hot": {"name": "불꽃 손끝", "weight": 2.0, "time": 20.0, "tap": 10.0, "hops": 4}, 
 	"look_suit": {"name": "월급날", "weight": 2.0, "taps": 900.0, "seconds": 1800.0}, 
-	"lupa_sleep": {"name": "꿀잠", "weight": 2.0, "away": 3.0}, 
+	"lupa_sleep": {"name": "꿀잠", "weight": 2.0, "away": 0.5}, 
 	"lupa_strong": {"name": "우승", "weight": 2.0, "time": 30.0, "lucky": 0.25}, 
 	"lupa_barrier": {"name": "사탕 줄래?", "weight": 1.0, "two": 0.1}, 
 	"elite_3": {"name": "황금 고구마", "weight": 1.0, "levels": 1}, 
@@ -1128,9 +1169,24 @@ const RARE_POWERS: = {
 	"result_eat": {"name": "배부른 할인", "weight": 2.0, "time": 60.0, "sale": 0.5}, 
 	"look_blanket": {"name": "고구마 이불", "weight": 2.0, "fever": true}, 
 	"look_basket": {"name": "보물 바구니", "weight": 0.5, "seeds": 1}, 
-	"lupa_skirmisher": {"name": "최고야!", "weight": 2.0, "time": 30.0, "both": 3.0}
+	"lupa_skirmisher": {"name": "최고야!", "weight": 2.0, "time": 30.0, "both": 3.0}, 
+	"look_burger": {"name": "쌓이는 손끝", "weight": 2.0, "time": 30.0, "stack": 0.05, "stack_most": 5.0}, 
+	"look_bonk": {"name": "황금 손", "weight": 2.0, "gold_taps": 100}, 
+	"look_toast": {"name": "두 손", "weight": 2.0, "time": 30.0, "double": 2}
 }
 const RARE_STORE_MOST: = 9
+
+
+
+
+
+
+
+const NAP_V: = 3
+const NAP_TIME: = 86400.0
+const NAP_STEP_OLD: = 0.1
+const NAP_AWAY_OLD: = 3.0
+const NAP_MOST: = 1000.0
 
 
 
@@ -1160,6 +1216,12 @@ const WORKER_GROW: = 1.11
 
 
 
+const WORKER_GROW_FROM: = 200
+
+const WORKER_GROW_LATE: = 1.11
+
+
+
 
 const WORKER_MILES: = [25, 50, 75, 100, 125, 150, 175, 200]
 const WORKER_MILE_STEP: = 25
@@ -1175,6 +1237,19 @@ const CREW_SYNERGY: = 0.001
 const CREW_SET_EVERY: = 100
 const CREW_SET_TIMES: = 2.0
 const WORKER_CHEER_TIME: = 1.6
+
+
+
+const CREW_HOLD_WAIT: = 0.4
+const CREW_HOLD_GAP_START: = 0.2
+const CREW_HOLD_GAP_END: = 0.05
+const CREW_HOLD_RAMP: = 2.5
+const CREW_HOLD_QUIET_FROM: = 1.0
+const CREW_HOLD_QUIET_RAMP: = 2.5
+const CREW_HOLD_QUIET_DB: = -15.0
+
+
+const CREW_AUTO_ON: = true
 
 
 
@@ -1236,7 +1311,7 @@ const HUB_FEVER_HOPS: = 2
 const HUB_AD_GAP: = [180.0, 300.0]
 const HUB_AD_FLY: = 10.0
 const HUB_AD_W: = 250.0
-const HUB_AD_TIMES: = 3.0
+const HUB_AD_TIMES: = 5.0
 const HUB_AD_FEVER: = 30.0
 
 
@@ -1319,10 +1394,27 @@ const SEED_STEP: = 0.4
 const SEED_MILE_EVERY: = 50
 const SEED_BONUS: = 0.01
 
+const SEED_BONUS_MOST: = 40000
+
 
 
 const REBIRTH_MOST: = 200
 const LV_END: = 999
+
+
+
+
+const SWAP_FIRST: = 1e+24
+const SWAP_GROW: = 1.02
+const SWAP_DAY_MOST: = 700
+
+const SWAP_HOLD_GAP_END: = 0.02
+
+
+
+
+
+
 
 
 
@@ -1338,37 +1430,67 @@ const LV_END: = 999
 
 const SEED_SHOP = {
 
-	"start": {"name": "시작 고구마", "food": [20000.0, 60000.0, 200000.0, 600000.0, 2000000.0, 6000000.0, 20000000.0, 50000000.0, 100000000.0, 200000000.0], "cost": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75]}, 
-	"crew": {"name": "도와줘 할인", "each": 0.07, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140]}, 
-	"away": {"name": "비운 시간", "each": 14400.0, "cost": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75]}, 
-	"luck": {"name": "영원한 행운", "each": 20, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140]}, 
-	"fever_x": {"name": "피버 배수", "each": 0.2, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140]}, 
-	"fever_t": {"name": "피버 시간", "each": 2.0, "cost": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75]}, 
-	"lucky_x": {"name": "대박 배수", "each": 2.0, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140]}, 
-	"tap": {"name": "누르기 고구마", "each": 0.2, "cost": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75]}, 
-	"auto": {"name": "자동 누르기", "each": 1.0, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140]}, 
-	"rare": {"name": "레어 루뺘 자주", "each": 0.15, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140]}, 
-	"meteor": {"name": "별똥 고구마", "gap": 120.0, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140]}, 
-	"start_lv": {"name": "시작 레벨", "each": 5, "cost": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75]}, 
-	"seed_more": {"name": "환생 포인트 더", "each": 0.1, "cost": [3, 6, 12, 24, 40, 60, 85, 115, 150, 200]}, 
-	"ad_fever": {"name": "광고 피버 시간", "each": 3.0, "cost": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75]}, 
-	"crew_x": {"name": "도와줘 고구마", "each": 0.2, "cost": [3, 6, 12, 24, 40, 60, 85, 115, 150, 200]}, 
-	"feed_sale": {"name": "레벨 할인", "each": 0.04, "cost": [3, 6, 12, 24, 40, 60, 85, 115, 150, 200]}, 
-	"boost_sale": {"name": "강화 할인", "each": 0.05, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140]}, 
-	"rare_t": {"name": "레어 시간", "each": 0.1, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140]}, 
-	"fever_often": {"name": "피버 자주", "each": 0.1, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140]}, 
-	"lucky_often": {"name": "대박 자주", "each": 0.1, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140]}, 
-	"gazua": {"name": "가즈아 수익", "each": 0.05, "cost": [20, 40, 80, 120, 160]}, 
-	"boss_calm": {"name": "주간 루뺘 달래기", "each": 0.01, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140]}, 
-	"boss_hunt": {"name": "주간 루뺘 사냥", "each": 0.1, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140]}, 
+	"start": {"name": "시작 고구마", "food": [20000.0, 60000.0, 200000.0, 600000.0, 2000000.0, 6000000.0, 20000000.0, 50000000.0, 100000000.0, 200000000.0, 500000000.0, 1000000000.0], "cost": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75, 100, 125]}, 
+	"crew": {"name": "도와줘 할인", "each": 0.07, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 180, 235]}, 
+	"away": {"name": "비운 시간", "each": 14400.0, "cost": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75, 100, 125]}, 
+	"luck": {"name": "영원한 행운", "each": 20, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 180, 235]}, 
+	"fever_x": {"name": "피버 배수", "each": 0.2, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 180, 235]}, 
+	"fever_t": {"name": "피버 시간", "each": 2.0, "cost": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75, 100, 125]}, 
+	"lucky_x": {"name": "대박 배수", "each": 2.0, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 180, 235]}, 
+	"tap": {"name": "누르기 고구마", "each": 0.2, "cost": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75, 100, 125]}, 
+	"auto": {"name": "자동 누르기", "each": 1.0, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 180, 235]}, 
+	"rare": {"name": "레어 루뺘 자주", "each": 0.15, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 180, 235]}, 
+	"meteor": {"name": "별똥 고구마", "gap": 120.0, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 180, 235]}, 
+	"start_lv": {"name": "시작 레벨", "each": 5, "cost": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75, 100, 125]}, 
+	"seed_more": {"name": "환생 포인트 더", "each": 0.1, "cost": [3, 6, 12, 24, 40, 60, 85, 115, 150, 200, 260, 340]}, 
+	"ad_fever": {"name": "광고 피버 시간", "each": 3.0, "cost": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75, 100, 125]}, 
+	"crew_x": {"name": "도와줘 고구마", "each": 0.2, "cost": [3, 6, 12, 24, 40, 60, 85, 115, 150, 200, 260, 340]}, 
+	"feed_sale": {"name": "레벨 할인", "each": 0.04, "cost": [3, 6, 12, 24, 40, 60, 85, 115, 150, 200, 260, 340]}, 
+	"boost_sale": {"name": "강화 할인", "each": 0.05, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 180, 235]}, 
+	"rare_t": {"name": "레어 시간", "each": 0.1, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 180, 235]}, 
+	"fever_often": {"name": "피버 자주", "each": 0.1, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 180, 235]}, 
+	"lucky_often": {"name": "대박 자주", "each": 0.1, "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 180, 235]}, 
+	"gazua": {"name": "가즈아 수익", "each": 0.05, "cost": [20, 40, 80, 120, 160, 210, 270]}, 
+	"mini_x": {"name": "미니게임 고구마", "each": 0.1, "cost": [3, 6, 12, 24, 40, 60, 85, 115, 150, 200, 210, 220, 230, 245, 255, 270, 280, 295, 310, 325]}, 
+	"boss_hunt": {"name": "주간 루뺘 사냥", "each": 0.1, "value": [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.25, 1.5], "cost": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 180, 235]}, 
 	"revive": {"name": "이어하기 +1", "cost": [60]}, 
 	"cling_quick": {"name": "먹어라 빠른 시작", "cost": [30]}, 
 
 	"icon": {"name": "랭킹 아이콘", "cost": [50]}, 
 	"rainbow": {"name": "무지개 이름", "cost": [400]}, 
+
+
+	"bar": {"name": "랭킹 바", "cost": [1500, 5000, 10000]}, 
 }
 const SEED_ENDLESS: = []
-const SEED_REFUND = {"game": [2, 4, 8, 16, 32], "fee": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "keep": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75]}
+const SEED_REFUND = {"boss_calm": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140], "game": [2, 4, 8, 16, 32], "fee": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "keep": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75]}
+
+const SEED_PRICE_VER: = 2
+const SEED_PRICE_OLD = {
+	"start": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75, 165, 365], 
+	"crew": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 310, 680], 
+	"away": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75, 165, 365], 
+	"luck": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 310, 680], 
+	"fever_x": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 310, 680], 
+	"fever_t": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75, 165, 365], 
+	"lucky_x": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 310, 680], 
+	"tap": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75, 165, 365], 
+	"auto": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 310, 680], 
+	"rare": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 310, 680], 
+	"meteor": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 310, 680], 
+	"start_lv": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75, 165, 365], 
+	"seed_more": [3, 6, 12, 24, 40, 60, 85, 115, 150, 200, 440, 970], 
+	"ad_fever": [1, 3, 6, 10, 15, 22, 30, 40, 55, 75, 165, 365], 
+	"crew_x": [3, 6, 12, 24, 40, 60, 85, 115, 150, 200, 440, 970], 
+	"feed_sale": [3, 6, 12, 24, 40, 60, 85, 115, 150, 200, 440, 970], 
+	"boost_sale": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 310, 680], 
+	"rare_t": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 310, 680], 
+	"fever_often": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 310, 680], 
+	"lucky_often": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 310, 680], 
+	"gazua": [20, 40, 80, 120, 160, 350, 770], 
+	"mini_x": [3, 6, 12, 24, 40, 60, 85, 115, 150, 200, 250, 305, 365, 430, 500, 575, 655, 740, 830, 925], 
+	"boss_hunt": [2, 4, 8, 16, 32, 48, 64, 85, 110, 140, 310, 680], 
+}
 
 
 
@@ -1519,16 +1641,23 @@ const GAZUA_RETURN: = 0.99
 
 
 
-const GAZUA_WIN: = [0.65, 0.65, 0.48, 0.34]
+
+
+
+
+
+
+const GAZUA_WIN: = [0.67, 0.67, 0.5, 0.36]
 const GAZUA_LOSS_KEEP: = [0.6, 0.5, 0.5, 0.6]
-const GAZUA_BEST: = [0.38, 0.63, 3.0, 6.0]
-const GAZUA_PAYBACK: = [1.03, 1.08, 1.12, 1.14]
+
+const GAZUA_BEST: = [1.5, 1.85, 5.0, 10.0]
+const GAZUA_PAYBACK: = [1.25, 1.31, 1.36, 1.4]
 
 
 const GAZUA_FIRST_WAIT: = 2.0
 const GAZUA_ASK_AFTER: = 0.3
 const GAZUA_RETRY: = 3.0
-const GAZUA_LOCK_BEFORE: = 5.0
+const GAZUA_LOCK_BEFORE: = 3.0
 const GAZUA_EDGE: = 1.0
 
 
@@ -1601,7 +1730,7 @@ const GAZUA_CROUCH: = 0.94
 const GAZUA_PICK_COST: = 0.1
 const GAZUA_PICK_ONE: = 2.0
 const GAZUA_PICK_TWO: = 3.0
-const GAZUA_PICK_ALL = {"0123": 8.4, "0132": 10.0, "0213": 13.0, "0231": 21.0, "0312": 27.0, "0321": 30.0, "1023": 3.5, "1032": 4.1, "1203": 5.7, "1230": 31.0, "1302": 11.0, "1320": 31.0, "2013": 6.1, "2031": 13.0, "2103": 5.5, "2130": 26.0, "2301": 22.0, "2310": 28.0, "3012": 11.0, "3021": 19.0, "3102": 8.5, "3120": 25.0, "3201": 18.0, "3210": 21.0}
+const GAZUA_PICK_ALL = {"0123": 5.2, "0132": 10.0, "0213": 7.5, "0231": 22.0, "0312": 20.0, "0321": 25.0, "1023": 3.6, "1032": 5.4, "1203": 5.1, "1230": 28.0, "1302": 11.0, "1320": 22.0, "2013": 6.8, "2031": 21.0, "2103": 6.8, "2130": 31.0, "2301": 28.0, "2310": 36.0, "3012": 11.0, "3021": 19.0, "3102": 10.0, "3120": 26.0, "3201": 22.0, "3210": 27.0}
 const GAZUA_PICK_GAP: = 0.12
 const GAZUA_PICK_FLY_AT: = 0.24
 const GAZUA_PICK_FLY: = 0.45
@@ -1616,6 +1745,12 @@ const GAZUA_PAPER_HINT_FADE: = 0.3
 
 
 const GAZUA_SHIELDS_MOST: = 3
+
+
+
+
+const GAZUA_PASS_BASE: = 1
+const GAZUA_PASS_MOST: = 10
 
 
 
@@ -2127,18 +2262,19 @@ const DIG_NOTICE: = 0.4
 
 const DIG_REVIVES: = 1
 const DIG_ASK_TAP: = 0.6
-const DIG_VIEW_TIME: = 5.0
+const DIG_VIEW_TIME: = 3.0
+
 
 
 
 
 const AD_BACK_SHARE: = 0.25
-const AD_BACK_AT: = [3.5, 4.5]
-const AD_BACK: = 3.0
+const AD_BACK_AT: = [2.1, 2.6]
+const AD_BACK: = 1.6
 const AD_BACK_TIME: = 0.5
 const AD_STALL_SHARE: = 0.33
-const AD_STALL_AT: = 4.0
-const AD_STALL: = 1.5
+const AD_STALL_AT: = 2.4
+const AD_STALL: = 1.0
 const DIG_VIEW_W: = 560.0
 const DIG_WAKE: = 0.9
 const DIG_WAKE_SAFE: = 1.5
@@ -2349,9 +2485,9 @@ const CLING_CARDS: = {
 
 
 
-const BOSS_SEND_EVERY: = 10.0
+const BOSS_SEND_EVERY: = 30.0
 
-const BOSS_LOOK_EVERY: = 10.0
+const BOSS_LOOK_EVERY: = 30.0
 const BOSS_HUB_LOOK_EVERY: = 120.0
 
 const BOSS_HUB_LOOK_NEAR: = 0.7
@@ -2365,7 +2501,7 @@ const BOSS_FEVER_FILL: = 500.0
 const BOSS_FEVER_IDLE: = 0.6
 const BOSS_FEVER_DRAIN: = 8.0
 const BOSS_FEVER_TIME: = 8.0
-const BOSS_FEVER_MULT: = 5
+const BOSS_FEVER_MULT: = 3
 const BOSS_FEVER_POTATOES: = 4
 
 
@@ -2377,16 +2513,31 @@ const BOSS_RUSH_RING_EVERY: = 3
 const BOSS_GIVE_SMALL: = 0.01
 const BOSS_GIVE_BIG: = 0.1
 
+
+const BOSS_FILL_BASE: = 100
+const BOSS_FILL_STEP: = 1
+const BOSS_FILL_SURE: = 3.0
+
 const BOSS_WEEK_STEP: = 0.05
 const BOSS_WEEK_MOST: = INF
+
+const BOSS_HUNDRED_AT: = 100
+const BOSS_HUNDRED_BONUS: = 1.0
+
+const BOSS_CARRY_FROM: = "2026-12-07"
+const BOSS_CARRY: = 0.5
 
 const BOSS_GROW: = 1.5
 
 const BOSS_FIRST_HP: = 30000.0
 const BOSS_HP_MOST: = 2000000.0
 
+const BOSS_HP_MOST_NEW: = 1500000.0
+
 const BOSS_SHIELD_AT: = 5
 const BOSS_REBIRTH_AT: = 10
+
+const BOSS_MISS_SHARE: = 0.4
 
 const BOSS_MARK_LIFE: = 0.7
 const BOSS_MARKS_MOST: = 14
@@ -2415,3 +2566,17 @@ const BOSS_SPLIT_PICS = ["lupa_basic", "lupa_2", "lupa_strong", "lupa_extra1", "
 const BOSS_CARDS_IN: = 1.1
 const BOSS_CARDS_GAP: = 0.08
 const BOSS_CARDS_TIME: = 0.42
+
+
+
+
+
+
+const WEEK_FEVER_MOST: = 5
+const WEEK_FEVERS = {
+	"food": {"line": "고구마 ×5", "time": 30.0, "food": 5.0}, 
+	"fever": {"line": "피버", "time": 60.0, "fever": true}, 
+	"crew": {"line": "도와줘 ×7", "time": 60.0, "crew": 7.0}, 
+	"both": {"line": "누름 · 도와줘 ×3", "time": 45.0, "both": 3.0}, 
+	"auto": {"line": "자동 누르기", "time": 60.0, "auto": 10.0}, 
+}

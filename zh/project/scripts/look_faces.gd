@@ -36,6 +36,11 @@ const FACES = {
 	"look_comet": Rect2(140, 260, 230, 230), 
 	"look_moon": Rect2(185, 275, 300, 300), 
 	"look_basket": Rect2(207, 480, 300, 300), 
+	"look_burger": Rect2(78, 150, 150, 150), 
+	"look_spin": Rect2(85, 160, 190, 190), 
+	"look_bowl": Rect2(203, 100, 330, 330), 
+	"look_cabbage": Rect2(412, 95, 300, 300), 
+	"look_persimmon": Rect2(225, 105, 380, 380), 
 	"look_final": Rect2(350, 172, 200, 200), 
 	"look_999": Rect2(213, 80, 170, 170), 
 }

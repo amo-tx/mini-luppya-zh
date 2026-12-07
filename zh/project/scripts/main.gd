@@ -66,8 +66,10 @@ const Tower = preload("res://scripts/tower.gd")
 const Dig = preload("res://scripts/dig.gd")
 const Cling = preload("res://scripts/cling.gd")
 const Rank = preload("res://scripts/rank.gd")
+const RankBar = preload("res://scripts/rank_bar.gd")
 const Backup = preload("res://scripts/backup.gd")
 const TouchKeys = preload("res://scripts/touch_keys.gd")
+const PatchLive = preload("res://scripts/patch_live.gd")
 
 const CREDITS = [["제작", "@febrero_"], ["루뺘 그림", "@monyami_"], ["시작 화면 곡", "OtoLogic"], 
 	["효과음 일부", "earshot (MIT)"], ["글꼴", "주아 · Pretendard (OFL)"], ["엔진", "Godot Engine (MIT)"]]
@@ -406,6 +408,8 @@ var boost_open: = false
 
 var boost_ten: = false
 var crew_ten: = false
+
+var crew_fifty: = false
 var boost_looks: = false
 
 
@@ -634,10 +638,15 @@ var rank_setup: = false
 
 
 var backup = Backup.new()
+
+var live_patch = PatchLive.new()
 var backup_open: = false
 var backup_wait: = false
 var backup_note: = ""
 var backup_note_bad: = false
+
+var sync_pick: Dictionary = {}
+
 var name_mode: = "nick"
 var log_next: = 0.0
 
@@ -707,6 +716,9 @@ var rubs: Dictionary = {}
 var holds: Dictionary = {}
 
 var feed_holds: Dictionary = {}
+
+var crew_holds: Dictionary = {}
+var crew_quiet_db: = 0.0
 var feed_batch: = false
 
 var feed_quiet_db: = 0.0
@@ -816,6 +828,9 @@ var boss_open: = false
 var boss_week: = ""
 var boss_caught: = 0
 
+var boss_last_week: = ""
+var boss_last_caught: = 0
+
 var boss_help_off: = false
 var boss_help_up: = false
 var boss_help_age: = 0.0
@@ -906,10 +921,19 @@ var hub_ad: = {}
 var hub_ad_wait: = -1.0
 var hub_ad_view: = {}
 var ad_fever_left: = 0.0
-var naps: = 0
+
+var wk_fevers: Array = []
+var wk_fever_full: = false
+var wk_on: = {}
+var wk_pick: = false
+var nap_pp: = 0.0
 var picnics: = 0
+var stack_n: = 0
+var gold_left: = 0
 var picnic_on: = false
 var away_nap: = false
+var nap_left: = 0.0
+var away_nap_x: = 1.0
 const ICE = Color("8fd4ff")
 const NOTCH_BAND = Color("15151a")
 
@@ -920,6 +944,10 @@ var fps: = T.FPS_DEFAULT
 
 var fps_menu: = false
 
+
+var back_at: = -100000
+const BACK_GAP_MS: = 300
+
 func _notification(what: int) -> void :
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		_hold(true)
@@ -927,11 +955,16 @@ func _notification(what: int) -> void :
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_RESUMED:
 		_hold(false)
 
-		if rank != null and rank.live and rank.clock_asked < 0.0: rank.check_time()
-		if rank != null and rank.live: rank.check_gifts()
-		if boss != null and rank != null and rank.live: boss.look()
+
+		if rank != null and rank.live and rank.clock_stale(): rank.check_time()
+		if rank != null and rank.live and rank._ticks() - rank.gifts_at >= rank.FOCUS_GAP: rank.check_gifts()
+		if boss != null and rank != null and rank.live and not boss.fresh_within(rank.FOCUS_GAP): boss.look()
 	elif what == NOTIFICATION_WM_MOUSE_EXIT: mouse_in = false
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and sound != null:
+
+		var now_ms = Time.get_ticks_msec()
+		if now_ms - back_at < BACK_GAP_MS: return
+		back_at = now_ms
 		_hold(false)
 		_back()
 
@@ -948,32 +981,38 @@ func _notification(what: int) -> void :
 		_cling_pay()
 		_mini_write()
 		if backup.since >= Backup.GAP: _backup_push()
-	if (what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED) and sound != null:
+	if (what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED) and sound != null: _close_save()
 
-		if boss != null: boss.flush()
-		_bank()
-		_jar_record()
-		_jar_pay()
-		_tower_record()
-		_tower_pay()
-		_dig_record()
-		_dig_pay()
-		_cling_record()
-		_cling_pay()
-		_rank_catch()
-		_rank_grow()
-		if not over and not cleared: _save_log(true)
-		if (jar != null and jar.end < 0.0) or (tower != null and tower.end < 0.0) or (dig != null and dig.end < 0.0) or (cling != null and cling.end < 0.0): _save_mini_log("앱 닫음")
 
-		_mini_write()
+func _close_save() -> void :
 
-		if backup.since >= Backup.GAP: _backup_push()
+	if boss != null: boss.flush()
+	_bank()
+	_jar_record()
+	_jar_pay()
+	_tower_record()
+	_tower_pay()
+	_dig_record()
+	_dig_pay()
+	_cling_record()
+	_cling_pay()
+	_rank_catch()
+	_rank_grow()
+	if not over and not cleared: _save_log(true)
+	if (jar != null and jar.end < 0.0) or (tower != null and tower.end < 0.0) or (dig != null and dig.end < 0.0) or (cling != null and cling.end < 0.0): _save_mini_log("앱 닫음")
+
+	_mini_write()
+
+	if backup.since >= Backup.GAP: _backup_push()
 
 
 
 
 func _away_pause() -> void :
 	if sound == null: return
+	if sort_game != null:
+		sort_game.away()
+		return
 	if mini_live():
 		if not mini_pause and not settings_open: _mini_pause_open()
 	elif not title and not over and not cleared and not settings_open: _open_settings(true)
@@ -983,7 +1022,8 @@ func _hold(on: bool) -> void :
 	if held and not on: _ease()
 	held = on
 	if on: _drop_drags()
-	if sound != null: sound.pause_music(on)
+	if sound != null: sound.pause_music(on or sort_game != null)
+	if sort_game != null: sort_game.snd.pause_music(on or sort_game.paused)
 
 
 func _ease() -> void :
@@ -995,13 +1035,39 @@ func _buzz(ms: int) -> void :
 
 
 func _apply_fps() -> void :
-	if rank.live: Engine.max_fps = fps
+	if not rank.live: return
+	Engine.max_fps = fps_want()
+	fps_set = Engine.max_fps
+
+
+var idle_t: = 0.0
+var fps_set: = -1
+
+
+func fps_want() -> int:
+	if idle_t >= T.IDLE_AFTER and not on_board() and not mini_live() and not (sort_game != null and sort_game.live()): return mini(fps, T.IDLE_FPS)
+	return fps
+
+
+func _idle_fps_step(delta: float) -> void :
+	idle_t += delta
+	if rank.live and Engine.max_fps == fps_set and fps_want() != fps_set: _apply_fps()
+	if screen_kept and idle_t >= T.SCREEN_KEEP_FOR: _keep_screen(false)
+
+
+var screen_kept: = true
+
+func _keep_screen(on: bool) -> void :
+	screen_kept = on
+	if rank.live: DisplayServer.screen_set_keep_on(on)
 
 func _init() -> void :
 	rank.name = "Rank"
 	add_child(rank)
 	backup.name = "Backup"
 	add_child(backup)
+	live_patch.name = "PatchLive"
+	add_child(live_patch)
 
 func _ready() -> void :
 	setup()
@@ -1120,7 +1186,8 @@ func setup() -> void :
 	rank.live = real_game and not dev
 	_apply_fps()
 	rank.rainbow_owned = rainbow_name()
-	rank.icon_want = my_icon()
+	rank.icon_want = look_to_id(my_icon())
+	rank.bar_want = my_bar()
 	if rank.live:
 		rank.path = Rank.FILE
 		rank.start()
@@ -1128,12 +1195,16 @@ func setup() -> void :
 		rank.check_version()
 		rank.check_gifts()
 
+	if real_game: live_patch.find(get_tree())
+
 	boss = Boss.new(self)
 	backup.live = rank.live
 	code_tip_on = backup.live
 	if backup.live:
 		backup.path = Backup.FILE
 		backup.start()
+
+		backup.ask_fix(_fix_got)
 	add_child(sound)
 	if held: sound.pause_music(true)
 	go_home()
@@ -1307,6 +1378,7 @@ func reset() -> void :
 	rank_drags.clear()
 	rank_setup = false
 	backup_open = false
+	sync_pick = {}
 	_close_name()
 	cheer_left = 0.0
 	hub_save_left = -1.0
@@ -1348,10 +1420,15 @@ func go_home() -> void :
 		tip = {"text": L(SEED_BACK_TIP) % comma(seed_back), "age": 0.0}
 		seed_back = 0
 
+	elif seed_cut_back > 0:
+		tip = {"text": L(SEED_CUT_TIP) % comma(seed_cut_back), "age": 0.0}
+		seed_cut_back = 0
+
 	elif late_bonus > 0: tip = {"text": L(DEX_TIP) % comma(late_bonus), "age": 0.0}
 
 const MOVED_TIP = "옛 보상 → 고구마 +%s"
 const SEED_BACK_TIP = "없어진 상점 줄 → 환생 포인트 +%s"
+const SEED_CUT_TIP = "환생 상점 값 내림 → 환생 포인트 +%s"
 const DEX_TIP = "도감 보상! 별의 소리 +%s"
 
 func _go_endless() -> void :
@@ -1429,7 +1506,7 @@ func _title_tap(p: Vector2, who: int = MOUSE) -> void :
 			if boss_open: _boss_tap(p)
 			else: boss.tap()
 
-		if sparks.size() > T.SPARKS_MOST: sparks = sparks.slice(sparks.size() - T.SPARKS_MOST)
+		_spark_trim()
 
 
 func hub_touch(p: Vector2) -> bool:
@@ -1440,9 +1517,16 @@ func hub_touch(p: Vector2) -> bool:
 func _hub_tap(p: Vector2) -> void :
 	if not boss_open: boss_door_lock = BOSS_DOOR_LOCK
 	_rare_tap()
-	var gain = poke_food()
-	var lucky = fx_rng.randf() < lucky_chance()
+
+	var twice = hands()
+	var gain = minf(poke_food() * twice, FOOD_MOST)
+	var lucky = gold_left > 0 or fx_rng.randf() < lucky_chance()
+	if gold_left > 0:
+		gold_left -= 1
+		if gold_left == 0: floats.append({"p": Vector2(my_rect().get_center().x, my_rect().position.y + 40.0), "text": L("%s 끝") % L(T.RARE_POWERS[power_with("gold_taps")].name), "age": 0.0, "gold": false, "small": true})
 	if lucky: gain = minf(gain * lucky_times(), FOOD_MOST)
+
+	if boons.has(power_with("stack")) and boon_live() and stack_k() < float(T.RARE_POWERS[power_with("stack")].stack_most): stack_n += 1
 	var before = food
 	food = minf(food + gain, FOOD_MOST)
 
@@ -1472,7 +1556,7 @@ func _hub_tap(p: Vector2) -> void :
 	boss_rush_n = boss_rush_n + 1 if boss_rush else 0
 	var plain = T.BOSS_RUSH_TAP_POTATOES if boss_rush else T.TAP_POTATOES
 	_potato_pop(p, (T.TAP_LUCKY_POTATOES_AGAIN if calm else (T.TAP_LUCKY_POTATOES if lucky else plain)) + hops, lucky)
-	_hub_fever_tap()
+	for i in range(twice): _hub_fever_tap()
 	_aura_tap(p)
 	var held = {}
 	if calm:
@@ -1499,7 +1583,10 @@ func _hub_tap(p: Vector2) -> void :
 
 
 func _potato_pop(at: Vector2, n: int, big: bool = false) -> void :
-	for i in range(n):
+	var have = 0
+	for s in sparks:
+		if s.get("shape", "") == "potato": have += 1
+	for i in range(mini(n, T.POTATOES_MOST - have)):
 		var up = fx_rng.randf_range(520.0, 820.0) if big else fx_rng.randf_range(330.0, 520.0)
 		var side = fx_rng.randf_range(-340.0, 340.0) if big else fx_rng.randf_range(-220.0, 220.0)
 		sparks.append({"p": at + Vector2(fx_rng.randf_range(-10.0, 10.0), 0.0), "v": Vector2(side, - up), "age": 0.0, "life": fx_rng.randf_range(0.75, 1.0), 
@@ -1668,8 +1755,21 @@ static func final_look() -> int:
 func my_stage(at: int = -1) -> int:
 	var l = lv if at < 0 else at
 	var top = final_look()
-	if l >= T.LOOK_FINAL_LV: return top + (l - T.LOOK_FINAL_LV) / T.LOOK_LATE_EVERY
-	return clampi((l - 1) / T.LOOK_EVERY, 0, top - 1)
+	if l >= T.LOOK_FINAL_LV: return top + (l - T.LOOK_STEP_LV) / T.LOOK_LATE_EVERY
+	var first = top - look_steps()
+	if l >= T.LOOK_TAIL_LV[0]: return first + T.LOOK_TAIL_LV.filter( func(at): return at <= l).size() - 1
+	return clampi((l - 1) / T.LOOK_EVERY, 0, first - 1)
+
+
+static func look_steps() -> int:
+	return T.LOOK_TAIL_LV.size() - 1
+
+
+static func look_to_id(i: int) -> int:
+	return T.LOOK_IDS.find(T.MY_LOOKS[i]) if i >= 0 and i < T.MY_LOOKS.size() else mini(i, -1)
+
+static func look_from_id(n: int) -> int:
+	return T.MY_LOOKS.find(T.LOOK_IDS[n]) if n >= 0 and n < T.LOOK_IDS.size() else mini(n, -1)
 
 
 func my_look(at: int = -1) -> int:
@@ -1680,8 +1780,8 @@ func my_look(at: int = -1) -> int:
 
 func ring_tier(at: int = -1) -> int:
 	var l = lv if at < 0 else at
-	if l < T.LOOK_FINAL_LV: return 0
-	return clampi((l - T.LOOK_FINAL_LV) / T.LOOK_LATE_EVERY + 1, 1, T.RING_TIERS)
+	if l < T.RING_FROM_LV: return 0
+	return clampi((l - T.RING_FROM_LV) / T.LOOK_LATE_EVERY + 1, 1, T.RING_TIERS)
 
 
 static func ring_part(tier: int) -> Array:
@@ -1839,11 +1939,13 @@ func _power(id: String, at: Vector2) -> void :
 	if p.has("seconds"): _add_food(rare_food())
 	if p.has("drops"): _meteor_rain(p, roundi(p.drops * k))
 	elif p.has("time"): boons[id] = float(p.time) * k * seed_often("rare_t")
+	if p.has("stack"): stack_n = 0
+	if p.has("gold_taps"): gold_left = gold_taps_of(id)
 	if p.has("levels"):
 		for i in range(int(p.levels) + _rare_extra(id)): _level_up()
 	if p.has("fever"): _hub_fever_start(k)
 	if p.has("seeds"): _add_seeds(int(p.seeds) + _rare_extra(id))
-	if p.has("away"): naps = mini(naps + 1, T.RARE_STORE_MOST)
+	if p.has("away"): _nap_add()
 	if p.has("game"): picnics = mini(picnics + 1, T.RARE_STORE_MOST)
 	floats.append({"p": at, "text": L(p.name), "age": 0.0, "gold": true, "big": true, "life": T.RARE_TEXT_TIME, "over": true})
 	if line != "": floats.append({"p": at + Vector2(0.0, 62.0), "text": line, "age": 0.0, "gold": true, "size": RARE_LINE_FONT, "life": T.RARE_TEXT_TIME, "over": true})
@@ -1866,7 +1968,7 @@ func power_line(id: String) -> String:
 	if p.has("often"): return L("%s 동안 레어 루뺘 %s배 자주") % [span, num_text(p.often)]
 	if p.has("tap"): return L("%s 동안 누름 고구마 ×%s") % [span, num_text(p.tap)]
 	if p.has("seconds"): return L("고구마 +%s") % big_text(rare_food())
-	if p.has("away"): return L("다음에 꺼 둔 동안 고구마 ×%s") % num_text(power_value("away"))
+	if p.has("away"): return L("꺼 둔 동안 고구마 %s → ×%s · %s") % [nap_step_text(), num_text(snappedf(minf(nap_mult() + power_value("away"), 1.0 + T.NAP_MOST), 0.01)), nap_left_text()]
 	if p.has("lucky"): return L("%s 동안 대박 확률 %s%%") % [span, num_text(p.lucky * 100.0)]
 	if p.has("levels"): return L("레벨 +%d%s") % [int(p.levels), more]
 	if p.has("auto"): return L("%s 동안 저절로 누름") % span
@@ -1875,7 +1977,14 @@ func power_line(id: String) -> String:
 	if p.has("fever"): return L("%s 동안 피버") % span_text(hub_fever_time() * k)
 	if p.has("seeds"): return L("환생 포인트 +%d%s") % [int(p.seeds), more]
 	if p.has("both"): return L("%s 동안 누름 · 도와줘 고구마 ×%s") % [span, num_text(p.both)]
+	if p.has("stack"): return L("%s 동안 누를수록 누름 고구마 +%s%% (끝 ×%s)") % [span, num_text(p.stack * 100.0), num_text(p.stack_most)]
+	if p.has("gold_taps"): return L("다음 %d번 누름이 모두 대박!") % gold_taps_of(id)
+	if p.has("double"): return L("%s 동안 한 번 누르면 %d번") % [span, int(p.double)]
 	return ""
+
+
+func gold_taps_of(id: String) -> int:
+	return roundi(float(T.RARE_POWERS[id].gold_taps) * rare_k(id))
 
 
 static func power_with(key: String) -> String:
@@ -1887,6 +1996,26 @@ static func power_with(key: String) -> String:
 func power_value(key: String) -> float:
 	var id = power_with(key)
 	return float(T.RARE_POWERS[id][key]) * rare_k(id) if id != "" else 1.0
+
+
+
+func _nap_add() -> void :
+	if nap_pp <= 0.0 or nap_left <= 0.0: nap_left = T.NAP_TIME
+	nap_pp = minf(nap_pp + power_value("away"), T.NAP_MOST)
+
+
+func nap_left_text(left: float = -1.0) -> String:
+	if left < 0.0: left = nap_left if nap_pp > 0.0 else T.NAP_TIME
+	var mins = maxi(1, int(ceilf(left / 60.0)))
+	return L("%d시간 %d분") % [mins / 60, mins % 60] if mins >= 60 else L("%d분") % mins
+
+
+func nap_mult() -> float:
+	return 1.0 + nap_pp
+
+
+func nap_step_text() -> String:
+	return "+%s%%p" % num_text(snappedf(power_value("away") * 100.0, 0.1))
 
 
 
@@ -1906,10 +2035,20 @@ func sale_k() -> float:
 	return boon_value("sale", 1.0)
 
 func work_rate() -> float:
-	return crew_rate() * boon_value("crew", 1.0) * boon_value("both", 1.0) * hub_fever_k() * ad_fever_k()
+	return crew_rate() * boon_value("crew", 1.0) * boon_value("both", 1.0) * hub_fever_k() * ad_fever_k() * wk_mult(false)
 
 func poke_food() -> float:
-	return maxf(1.0, minf(roundf(tap_food() * boon_value("tap", 1.0) * boon_value("both", 1.0) * hub_fever_k() * ad_fever_k()), FOOD_MOST))
+	return maxf(1.0, minf(roundf(tap_food() * boon_value("tap", 1.0) * boon_value("both", 1.0) * stack_k() * hub_fever_k() * ad_fever_k() * wk_mult(true)), FOOD_MOST))
+
+
+func stack_k() -> float:
+	var id = power_with("stack")
+	if id == "" or not boons.has(id) or not boon_live(): return 1.0
+	var p: Dictionary = T.RARE_POWERS[id]
+	return minf(1.0 + float(p.stack) * stack_n, float(p.stack_most))
+
+func hands() -> int:
+	return int(boon_value("double", 1.0))
 
 
 
@@ -2012,6 +2151,12 @@ func _hub_fever_step(delta: float) -> void :
 	if boon_live() and ad_fever_left > 0.0:
 		ad_fever_left = maxf(0.0, ad_fever_left - delta)
 		if ad_fever_left <= 0.0: floats.append({"p": Vector2(my_rect().get_center().x, my_rect().position.y + 40.0), "text": L("광고 피버 끝"), "age": 0.0, "gold": false, "small": true})
+	if boon_live() and not wk_on.is_empty():
+		for id in wk_on.keys():
+			wk_on[id] = maxf(0.0, float(wk_on[id]) - delta)
+			if wk_on[id] <= 0.0:
+				wk_on.erase(id)
+				floats.append({"p": Vector2(my_rect().get_center().x, my_rect().position.y + 40.0), "text": L("주간 피버 끝"), "age": 0.0, "gold": false, "small": true})
 	if boon_live() and hub_fever_left > 0.0:
 		hub_fever_age += delta
 		hub_fever_left = maxf(0.0, hub_fever_left - delta)
@@ -2086,7 +2231,7 @@ func hub_fever_cry_look(age: float) -> Array:
 
 
 func _boon_step(delta: float) -> void :
-	var auto = boon_value("auto", 0.0) + seed_auto()
+	var auto = boon_value("auto", 0.0) + seed_auto() + wk_fever_value("auto", 0.0)
 	for id in boons.keys():
 		boons[id] -= delta
 		if boons[id] <= 0.0: boons.erase(id)
@@ -2107,7 +2252,7 @@ func _fish_tap() -> void :
 	var r = my_rect()
 	var p = r.get_center() + Vector2(fx_rng.randf_range(-0.3, 0.3) * r.size.x, fx_rng.randf_range(-0.3, 0.2) * r.size.y)
 
-	squish.x = maxf(squish.x, T.SQUISH_KICK * 0.4)
+	squish.x = maxf(squish.x, T.SQUISH_KICK * 0.15)
 	_potato_pop(p, 1)
 	floats.append({"p": p - Vector2(0.0, 30.0), "text": "+%s" % big_text(gain), "age": 0.0, "gold": false})
 	if fx_rng.randf() < 0.5: sound.play("sy_pop", 1.1 + fx_rng.randf() * 0.3, -14.0)
@@ -2172,15 +2317,21 @@ func boon_tags() -> Array:
 
 	var words = []
 	if ad_fever_left > 0.0: words.append([L("광고 피버 ×%s %s") % [num_text(T.HUB_AD_TIMES), boon_left_text(ad_fever_left)], "ad"])
-	for id in T.RARE_LOOKS:
-		if boons.has(id): words.append(["%s %s" % [L(T.RARE_POWERS[id].name), boon_left_text(boons[id])], id])
+	for id in T.WEEK_FEVERS:
+		if wk_on.has(id): words.append([L("주간 %s %s") % [wk_fever_line(id), boon_left_text(wk_on[id])], "wkf:" + id])
+	for id in T.RARE_POWERS:
+		if not boons.has(id): continue
+
+		var name = L(T.RARE_POWERS[id].name) + (" ×%s" % num_text(snappedf(stack_k(), 0.01)) if T.RARE_POWERS[id].has("stack") else "")
+		words.append(["%s %s" % [name, boon_left_text(boons[id])], id])
+	if gold_left > 0: words.append([L("%s %d번") % [L(T.RARE_POWERS[power_with("gold_taps")].name), gold_left], power_with("gold_taps")])
 	var rain = meteor_rain_left()
 	if rain > 0: words.append([L("%s %d개") % [L(T.RARE_POWERS[power_with("drops")].name), rain], power_with("drops")])
-	for key in ["away", "game"]:
-		var n = naps if key == "away" else picnics
-		if n <= 0: continue
-		var word = L("%s ×%s 대기") % [L(T.RARE_POWERS[power_with(key)].name), num_text(power_value(key))]
-		words.append([word if n == 1 else word + L(" %d번") % n, power_with(key)])
+
+	if nap_pp > 0.0: words.append(["%s ×%s %s" % [L(T.RARE_POWERS[power_with("away")].name), num_text(snappedf(nap_mult(), 0.01)), nap_left_text()], power_with("away")])
+	if picnics > 0:
+		var word = L("%s ×%s 대기") % [L(T.RARE_POWERS[power_with("game")].name), num_text(power_value("game"))]
+		words.append([word if picnics == 1 else word + L(" %d번") % picnics, power_with("game")])
 
 	var most = (gear_rect().position.x - 12.0 - (col_x() + T.COLUMN_W * 0.5)) * 2.0
 	var rows = []
@@ -2217,6 +2368,12 @@ func boon_hit(p: Vector2) -> String:
 func boon_tip_lines(id: String) -> Array:
 	if id == "ad":
 		return [L("광고 피버"), L("누름 · 도와줘 루뺘 고구마 ×%s · 남은 시간 %s") % [num_text(T.HUB_AD_TIMES), boon_left_text(ad_fever_left)]]
+	if id.begins_with("wkf:"):
+		var wid = id.substr(4)
+		if not wk_on.has(wid): return ["", ""]
+		var f: Dictionary = T.WEEK_FEVERS[wid]
+		var how = L("1초에 %s번 저절로 누름") % num_text(f.auto) if f.has("auto") else L("도와줘 루뺘 고구마 ×%s") % num_text(f.crew) if f.has("crew") else L("누름 · 도와줘 루뺘 고구마 ×%s") % num_text(hub_fever_mult() if f.has("fever") else f.get("food", f.get("both", 1.0)))
+		return [L("주간 피버"), "%s · %s" % [how, L("남은 시간 %s") % boon_left_text(wk_on[wid])]]
 	if not T.RARE_POWERS.has(id): return ["", ""]
 	var p: Dictionary = T.RARE_POWERS[id]
 	var what = ""
@@ -2228,8 +2385,11 @@ func boon_tip_lines(id: String) -> Array:
 	elif p.has("auto"): what = L("1초에 %s번 저절로 누름") % num_text(p.auto)
 	elif p.has("sale"): what = L("모든 값 -%s%%") % num_text((1.0 - p.sale) * 100.0)
 	elif p.has("both"): what = L("누름 · 도와줘 루뺘 고구마 ×%s") % num_text(p.both)
-	elif p.has("away"): return [L(p.name), L("다음에 꺼 둔 동안 고구마 ×%s · %d번 남음") % [num_text(p.away), naps]]
+	elif p.has("away"): return [L(p.name), L("꺼 둔 동안 고구마 ×%s · %s 더 꺼 두면 사라짐") % [num_text(snappedf(nap_mult(), 0.01)), nap_left_text()]]
 	elif p.has("game"): return [L(p.name), L("다음 미니게임 한 판 고구마 ×%s · %d번 남음") % [num_text(p.game), picnics]]
+	elif p.has("stack"): what = L("누를수록 누름 고구마 ×%s (끝 ×%s)") % [num_text(snappedf(stack_k(), 0.01)), num_text(p.stack_most)]
+	elif p.has("double"): what = L("한 번 누르면 %d번") % int(p.double)
+	elif p.has("gold_taps"): return [L(p.name), L("다음 누름 모두 대박 · %d번 남음") % gold_left]
 	return [L(p.name), L("%s · 남은 시간 %s") % [what, boon_left_text(boons.get(id, 0.0))]]
 
 
@@ -2366,16 +2526,25 @@ func crew_n(id: String) -> int:
 func crew_cost(id: String, n: int = -1) -> float:
 	var k = crew_n(id) if n < 0 else n
 	var off = (sale_k() if n < 0 else 1.0) * crew_sale()
-	return maxf(1.0, minf(roundf(T.WORKERS[id].cost * pow(T.WORKER_GROW, k) * off), FOOD_MOST))
+	return maxf(1.0, minf(roundf(T.WORKERS[id].cost * crew_grow(k) * off), FOOD_MOST))
+
+
+static func crew_grow(k: int) -> float:
+	var early = mini(k, T.WORKER_GROW_FROM)
+	return pow(T.WORKER_GROW, early) * pow(T.WORKER_GROW_LATE, k - early)
 
 
 func crew_price(id: String, k: int) -> float:
-	return maxf(1.0, minf(roundf(T.WORKERS[id].cost * pow(T.WORKER_GROW, k) * sale_k() * crew_sale()), FOOD_MOST))
+	return maxf(1.0, minf(roundf(T.WORKERS[id].cost * crew_grow(k) * sale_k() * crew_sale()), FOOD_MOST))
+
+
+func crew_step() -> int:
+	return 50 if crew_fifty else 10 if crew_ten else 1
 
 
 func crew_prices(id: String) -> Array:
 	var out = []
-	for i in range(10 if crew_ten else 1): out.append(crew_price(id, crew_n(id) + i))
+	for i in range(crew_step()): out.append(crew_price(id, crew_n(id) + i))
 	return out
 
 
@@ -2490,10 +2659,12 @@ static func rate_text(rate: float) -> String:
 	return str(tenths / 10) if tenths % 10 == 0 else "%d.%d" % [tenths / 10, tenths % 10]
 
 
-func _hire(id: String) -> void :
-	var plan = buy_plan(crew_prices(id)) if T.WORKERS.has(id) else [0, 0.0, false]
+
+func _hire(id: String, auto: bool = false) -> void :
+	var plan = [0, 0.0, false]
+	if T.WORKERS.has(id): plan = buy_plan([crew_price(id, crew_n(id))] if auto else crew_prices(id))
 	if not plan[2]:
-		sound.play("hit", 1.8, -6.0)
+		if not auto: sound.play("hit", 1.8, -6.0)
 		return
 	food -= plan[1]
 	var miles_before = crew_miles(id)
@@ -2505,9 +2676,134 @@ func _hire(id: String) -> void :
 	elif crew_miles(id) > miles_before:
 		crew_cheer = {"id": id, "n": crew_mile_at(crew_miles(id) - 1), "left": T.WORKER_CHEER_TIME}
 		sound.play("jackpot", 1.3, -4.0)
-	else: sound.play("buy")
+	elif not auto: sound.play("buy", 1.0, crew_quiet_db)
+	if auto:
+		unsaved = true
+		if hub_save_left < 0.0: hub_save_left = T.HUB_SAVE_EVERY
+		return
 	hub_save_left = -1.0
 	_save_progress()
+
+
+func _crew_hold_step(delta: float) -> void :
+	if crew_holds.is_empty(): return
+	for who in crew_holds.keys():
+		var h: Dictionary = crew_holds[who]
+		var r: Rect2 = button_rect(h.id)
+		var at = rubs.get(who, mouse_at if who == MOUSE else Vector2(-1000000000.0, -1000000000.0))
+		if h.id == "swap_go":
+			_swap_hold_step(who, h, r, at, delta)
+			continue
+		var id: String = h.id.substr(5)
+		if not r.has_area() or not r.has_point(at) or not buy_plan(crew_prices(id))[2]:
+			crew_holds.erase(who)
+			continue
+		h.t += delta
+		while h.t >= h.next and buy_plan(crew_prices(id))[2]:
+			crew_quiet_db = T.CREW_HOLD_QUIET_DB * clampf((h.t - T.CREW_HOLD_QUIET_FROM) / T.CREW_HOLD_QUIET_RAMP, 0.0, 1.0)
+			_hire(id)
+			crew_quiet_db = 0.0
+			h.next += lerpf(T.CREW_HOLD_GAP_START, T.CREW_HOLD_GAP_END, clampf((h.t - T.CREW_HOLD_WAIT) / T.CREW_HOLD_RAMP, 0.0, 1.0))
+
+
+
+
+
+func _crew_auto_buy() -> Array:
+	var most = crew_step()
+	var got = {}
+	var crew_n_got = 0
+	var boost_n_got = 0
+	var any = true
+	while any:
+		any = false
+		for id in T.WORKERS:
+			if got.get(id, 0) < most and food >= crew_price(id, crew_n(id)):
+				_hire(id, true)
+				got[id] = got.get(id, 0) + 1
+				crew_n_got += 1
+				any = true
+			var bk = "boost:" + id
+			if got.get(bk, 0) < most and crew_n(id) > 0 and boost_ready(id):
+				food -= boost_cost(id)
+				boosts[id] = boost_n(id) + 1
+				got[bk] = got.get(bk, 0) + 1
+				boost_n_got += 1
+				any = true
+	if crew_n_got + boost_n_got == 0:
+		sound.play("hit", 1.8, -6.0)
+		return [0, 0]
+
+	var at = crew_auto_rect().get_center()
+	var words = []
+	if crew_n_got > 0: words.append(L("친구 +%s") % comma(crew_n_got))
+	if boost_n_got > 0: words.append(L("강화 +%s") % comma(boost_n_got))
+	floats.append({"p": at - Vector2(0.0, 70.0), "text": " · ".join(words), "age": 0.0, "gold": true, "big": true, "life": T.RARE_TEXT_TIME, "crew": true})
+	_glitter(at, 18, ["ffd75e", "ffb52e", "fff3c4"])
+	sound.play("buy", 1.1)
+	_buzz(25)
+	hub_save_left = -1.0
+	_save_progress()
+	return [crew_n_got, boost_n_got]
+
+
+func _draw_auto_note(f: Dictionary) -> void :
+	var k = clampf(f.age / f.life, 0.0, 1.0)
+	var a = clampf((1.0 - k) * 3.0, 0.0, 1.0)
+	var pop = 1.0 + 0.25 * maxf(0.0, 1.0 - f.age * 6.0)
+	var size = 30
+	var w = JUA.get_string_size(f.text, LEFT, -1, size).x + 40.0
+	var c = crew_rect()
+	var x = clampf(f.p.x, c.position.x + 24.0 + w * 0.5, c.end.x - 24.0 - w * 0.5)
+	var at = Vector2(x, f.p.y + 20.0 - 40.0 * minf(1.0, f.age * 3.0))
+	_dst(at, 0.0, Vector2.ONE * pop)
+	boxes.pill.bg_color = Color(PAPER, a)
+	boxes.pill.border_color = Color(GOLD, a)
+	draw_style_box(boxes.pill, Rect2( - w * 0.5, -26.0, w, 52.0))
+	boxes.pill.bg_color = PAPER
+	boxes.pill.border_color = GOLD
+	_btx(f.text, 0.0, 11.0, size, Color(GOLD.darkened(0.35), a), JUA, 1)
+	_dst(Vector2.ZERO)
+
+
+func crew_auto_any() -> bool:
+	for id in T.WORKERS:
+		if food >= crew_price(id, crew_n(id)) or (crew_n(id) > 0 and boost_ready(id)): return true
+	return false
+
+
+
+var crew_step_open: = false
+func crew_auto_shown() -> bool:
+	return T.CREW_AUTO_ON
+
+
+const CREW_STEPS = [1, 10, 50]
+func crew_pick_rect(i: int) -> Rect2:
+	var s = crew_step_rect()
+	return Rect2(s.position.x, s.position.y - 8.0 - (i + 1) * 70.0, s.size.x, 64.0)
+
+
+func crew_step_cover() -> Rect2:
+	return crew_pick_rect(CREW_STEPS.size() - 1).merge(crew_pick_rect(0)).grow(10.0)
+
+func _crew_step_set(n: int) -> void :
+	crew_ten = n == 10
+	crew_fifty = n == 50
+	crew_step_open = false
+	_save_progress()
+
+
+func _swap_hold_step(who, h: Dictionary, r: Rect2, at: Vector2, delta: float) -> void :
+	if not r.has_area() or not r.has_point(at) or swap_can(food, 1)[0] <= 0:
+		crew_holds.erase(who)
+		return
+	h.t += delta
+	while h.t >= h.next and swap_now(1) > 0:
+		h.got += 1
+		sound.play("buy", 1.0, T.CREW_HOLD_QUIET_DB * clampf((h.t - T.CREW_HOLD_QUIET_FROM) / T.CREW_HOLD_QUIET_RAMP, 0.0, 1.0))
+		tip = {"text": L(SWAP_TIP) % comma(h.got), "age": 0.0}
+		h.next += lerpf(T.CREW_HOLD_GAP_START, T.SWAP_HOLD_GAP_END, clampf((h.t - T.CREW_HOLD_WAIT) / T.CREW_HOLD_RAMP, 0.0, 1.0))
 
 
 func crew_seats() -> Array:
@@ -2552,14 +2848,20 @@ func _work() -> void :
 	var gap = INF if work_tick < 0.0 else maxf(0.0, tick - work_tick)
 	work_tick = tick
 	if gap > AWAY_GAP or now - wall_seen > gap + AWAY_GAP:
-		var span = clampf(now - wall_seen, 0.0, away_most()) if wall_seen > 0.0 else 0.0
+		var off = maxf(0.0, now - wall_seen) if wall_seen > 0.0 else 0.0
+		var span = minf(off, away_most())
 
-		var nap = naps > 0 and span >= T.AWAY_TELL and crew_rate() > 0.0
-		if nap:
-			naps -= 1
-			away_nap = true
-		var got = _gain(crew_rate() * span * T.AWAY_KEEP * (power_value("away") if nap else 1.0))
-		if span >= T.AWAY_TELL: away_food = minf(away_food + got, FOOD_MOST)
+		var x = nap_mult()
+		var boosted = minf(span, nap_left) if nap_pp > 0.0 else 0.0
+		var got = _gain(crew_rate() * T.AWAY_KEEP * (span + nap_pp * boosted))
+		if nap_pp > 0.0:
+			nap_left = maxf(0.0, nap_left - off)
+			if nap_left <= 0.0: nap_pp = 0.0
+		if span >= T.AWAY_TELL:
+			away_food = minf(away_food + got, FOOD_MOST)
+			if got > 0.0 and boosted > 0.0:
+				away_nap = true
+				away_nap_x = x
 	else: _gain(work_rate() * gap)
 	wall_seen = maxf(wall_seen, now)
 
@@ -2677,7 +2979,11 @@ func _draw_crew_back() -> void :
 
 func crew_close_rect() -> Rect2:
 	var c = crew_rect()
-	return Rect2(c.end.x - 282.0, c.end.y - 112.0, 246.0, 84.0)
+	return Rect2(c.end.x - 218.0, c.end.y - 112.0, 182.0, 84.0)
+
+
+func fifty_rect(c: Rect2) -> Rect2:
+	return Rect2(c.position.x + 316.0, c.end.y - 112.0, 132.0, 84.0)
 
 
 func ten_rect(c: Rect2, ten: bool) -> Rect2:
@@ -2707,6 +3013,16 @@ func ten_texts(c: Rect2) -> Array:
 	return out
 
 
+func crew_auto_rect() -> Rect2:
+	var c = crew_rect()
+	return Rect2(c.position.x + 36.0, c.end.y - 112.0, 270.0, 84.0)
+
+
+func crew_step_rect() -> Rect2:
+	var c = crew_rect()
+	return Rect2(c.position.x + 320.0, c.end.y - 112.0, 128.0, 84.0)
+
+
 func crew_food_rect() -> Rect2:
 	var c = crew_rect()
 	return Rect2(c.position.x + 396.0, c.position.y + 44.0, 254.0, 54.0)
@@ -2717,8 +3033,19 @@ func crew_texts() -> Array:
 	var out = []
 	var c = crew_rect()
 	out.append({"rect": Rect2(c.position.x + 40.0, c.position.y + 30.0, 330.0, 64.0), "text": L("도와줘 루뺘"), "font": JUA, "size": 50, "color": INK, "align": LEFT})
-	out.append({"rect": Rect2(c.position.x + 40.0, c.position.y + 96.0, 600.0, 36.0), "text": L("모두 초당 고구마 +%s") % rate_text(work_rate()), "font": BODY, "size": 24, 
+	var all_rate = L("모두 초당 고구마 +%s") % rate_text(work_rate())
+	var all_w = c.end.x - 24.0 - 16.0 - (c.position.x + 40.0)
+	out.append({"rect": Rect2(c.position.x + 40.0, c.position.y + 96.0, all_w, 36.0), "text": all_rate, "font": BODY, "size": fit_size(BODY, all_rate, 24, all_w, 0.6), 
 		"color": Color(INK, 0.75), "align": LEFT})
+	if crew_auto_shown():
+
+		var ar = crew_auto_rect()
+		var auto_text = L("자동 구매")
+		var sub = L("줄마다 최대 %d") % crew_step()
+		out.append({"rect": Rect2(ar.position.x + 10.0, ar.position.y + 6.0, ar.size.x - 20.0, 44.0), "text": auto_text, "font": JUA, "size": fit_size(JUA, auto_text, 34, ar.size.x - 20.0, 0.6), 
+			"color": INK, "align": CENTER})
+		out.append({"rect": Rect2(ar.position.x + 10.0, ar.position.y + 46.0, ar.size.x - 20.0, 26.0), "text": sub, "font": BODY, "size": fit_size(BODY, sub, 19, ar.size.x - 20.0, 0.6), 
+			"color": Color(INK, 0.7), "align": CENTER})
 	out.append({"rect": crew_food_rect(), "text": big_text(food), "font": JUA, "size": 40, "color": INK, "align": RIGHT})
 	for i in range(T.WORKERS.size()):
 		var id: String = T.WORKERS.keys()[i]
@@ -2738,12 +3065,25 @@ func crew_texts() -> Array:
 		var mile = L("%s명  ×%s") % [comma(crew_mile_at(crew_miles(id))), num_text(T.WORKER_MILE_TIMES)]
 		out.append(_word_at(mile, bar.end.x + 12.0, p.y + 88.0, p.x + 436.0 - bar.end.x - 12.0, 22, BODY, GOLD.darkened(0.3)))
 		out.append(_word_at(crew_syn_short(id), p.x + 132.0, p.y + 120.0, 300.0, 21, BODY, Color(INK, 0.5)))
-		out.append_array(plan_texts(crew_buy(i), buy_plan(crew_prices(id)), crew_ten))
+		out.append_array(plan_texts(crew_buy(i), buy_plan(crew_prices(id)), crew_step() > 1))
 	out.append(_word_at(crew_set_line(), c.position.x + 40.0, crew_set_y() + 4.0, 600.0, 22, BODY, GOLD.darkened(0.3), RIGHT).merged({"keep": true}))
 	out.append(_word_at(L("꺼 둔 동안도 일해요 · 최대 %s시간") % num_text(away_most() / 3600.0), c.position.x + 24.0, crew_set_y() + 46.0, c.size.x - 48.0, 22, BODY, 
 		Color(INK, 0.6), CENTER))
-	out.append_array(ten_texts(c))
+	if crew_auto_shown():
+
+		var step_r = crew_step_rect().grow_individual(-12.0, -10.0, -40.0, -14.0)
+		var step_t = L("%d번씩") % crew_step()
+		out.append({"rect": step_r, "text": step_t, "font": JUA, "size": fit_size(JUA, step_t, 28, step_r.size.x, 0.6), "color": INK, "align": CENTER})
+	else:
+		out.append_array(ten_texts(c))
+		out.append({"rect": fifty_rect(c).grow_individual(-8.0, -10.0, -8.0, -14.0), "text": L("50번씩"), "font": JUA, "size": 30, "color": INK, "align": CENTER})
 	out.append({"rect": crew_close_rect().grow_individual(-20.0, -10.0, -20.0, -14.0), "text": L("닫기"), "font": JUA, "size": 36, "color": INK, "align": CENTER})
+	if crew_auto_shown() and crew_step_open:
+
+		var span = crew_step_cover()
+		out = out.filter( func(d): return not span.intersects(_ink_rect(d, d.size)))
+		for i in range(CREW_STEPS.size()):
+			out.append({"rect": crew_pick_rect(i).grow_individual(-8.0, -8.0, -8.0, -12.0), "text": L("%d번씩") % CREW_STEPS[i], "font": JUA, "size": 28, "color": INK, "align": CENTER})
 	return out
 
 
@@ -3164,9 +3504,8 @@ func _pass_reward(k: int) -> Array:
 			return ["food", int(r[1])]
 		"perm": return ["perm", float(r[1])]
 		"nap":
-			if naps < T.RARE_STORE_MOST:
-				naps += 1
-				return ["nap", 1]
+			_nap_add()
+			return ["nap", 1]
 		"picnic":
 			if picnics < T.RARE_STORE_MOST:
 				picnics += 1
@@ -3203,7 +3542,7 @@ func _pass_claim() -> void :
 	if sums.food > 0: rows.append(["food", L("고구마"), "+%s" % big_text(unit_value(sums.food))])
 	if sums.perm > 0.0: rows.append(["perm", L("영구 고구마"), "+%s%%" % num_text(snappedf(sums.perm * 100.0, 0.01))])
 	if sums.picnic > 0: rows.append(["picnic", L("소풍"), L("+%d번") % sums.picnic])
-	if sums.nap > 0: rows.append(["nap", L("꿀잠"), L("+%d번") % sums.nap])
+	if sums.nap > 0: rows.append(["nap", L("꿀잠"), "+%s%%p" % num_text(snappedf(power_value("away") * 100.0 * sums.nap, 0.1))])
 	if sums.ticket > 0: rows.append(["ticket", L("캐기 권"), L("+%d장") % sums.ticket])
 	if tails > 0: rows.append(["tail", L("완주 덤 %s번") % comma(tails), "+%s" % big_text(unit_value(T.PASS_TAIL_UNITS * tails))])
 	for edge in range(T.PASS_PAGE, T.PASS_TIERS, T.PASS_PAGE):
@@ -3267,6 +3606,14 @@ func _pass_best(beat: bool) -> bool:
 	pass_best_got = true
 	_pass_add(T.PASS_BEST)
 	return true
+
+
+func mini_shop_text() -> String:
+	return L("상점 ×%s") % num_text(seed_mini_x())
+
+func _end_shop_lines(got: float) -> Array:
+	if got <= 0.0 or seed_mini_x() <= 1.0: return []
+	return [[L("환생 상점 미니게임 고구마 ×%s 적용") % num_text(seed_mini_x()), BODY, 24, LOGO_PINK, 38.0]]
 
 
 func _end_pass_lines() -> Array:
@@ -3691,7 +4038,7 @@ func pass_reward_name(k: int, got: bool) -> String:
 		"food": return L("고구마") if got else L("고구마 %s") % big_text(unit_value(int(r[1])))
 		"perm": return L("영구 고구마 +%s%%") % num_text(float(r[1]) * 100.0)
 		"picnic": return L("소풍 1번")
-		"nap": return L("꿀잠 1번")
+		"nap": return L("꿀잠 %s") % nap_step_text()
 	return L("캐기 권 1장")
 
 
@@ -4211,17 +4558,16 @@ func _attend_pay() -> Array:
 			"pass":
 				rows.append([attend_slice, L("패스"), L("+%d점") % int(s[1])])
 				_pass_add(int(s[1]))
-			"picnic", "nap":
-				var have: int = picnics if s[0] == "picnic" else naps
-				if have >= T.RARE_STORE_MOST:
+			"nap":
+				_nap_add()
+				rows.append([attend_slice, L("꿀잠 %s") % nap_step_text(), L("꺼 둔 동안 고구마 ×%s") % num_text(snappedf(nap_mult(), 0.01))])
+			"picnic":
+				if picnics >= T.RARE_STORE_MOST:
 					rows.append([-1, L("가득 차서 고구마로!"), "+%s" % big_text(unit_value(T.ATTEND_FULL_UNITS, cut))])
 					_give(T.ATTEND_FULL_UNITS, cut)
-				elif s[0] == "picnic":
+				else:
 					picnics += 1
 					rows.append([attend_slice, L("소풍 +1"), L("다음 미니게임 고구마 ×%s") % num_text(power_value("game"))])
-				else:
-					naps += 1
-					rows.append([attend_slice, L("꿀잠 +1"), L("다음 비운 동안 고구마 ×%s") % num_text(power_value("away"))])
 	attend_base = 0
 	attend_slice = -1
 	_save_progress()
@@ -4861,9 +5207,14 @@ func _draw_bar(r: Rect2, k: float) -> void :
 	if k > 0.0: _draw_soft(Rect2(r.position, Vector2(maxf(r.size.y, r.size.x * minf(k, 1.0)), r.size.y)), PIP_FILL, int(r.size.y * 0.5))
 
 
-func _draw_pips(at: Vector2, n: int, most: int, w: float, h: float, gap: float, mid: bool = true) -> void :
-	if most > 12: return
+
+func _draw_pips(at: Vector2, n: int, most: int, w: float, h: float, gap: float, mid: bool = true, room: float = INF) -> void :
+	if most > 20: return
 	if most == 1: w *= 4.0
+	var full = most * w + (most - 1) * gap
+	if full > room:
+		w *= room / full
+		gap *= room / full
 	var x = at.x - (most * w + (most - 1) * gap) * 0.5 if mid else at.x
 	for i in range(most): _draw_soft(Rect2(x + i * (w + gap), at.y, w, h), PIP_FILL if i < n else Color(INK, 0.13), int(h * 0.5))
 
@@ -4944,11 +5295,13 @@ var seeds_all: = 0
 var rebirths: = 0
 var seed_ups: Dictionary = {}
 var seed_back: = 0
+var seed_cut_back: = 0
 
 var rebirth_tickets: = 0
 const REBIRTH_TICKETS_MOST: = 999
 
-const REBIRTH_TICKET_SEEDS: = 3
+
+const REBIRTH_TICKET_SEEDS: = 30
 
 
 func add_rebirth_tickets(n: int) -> int:
@@ -4966,6 +5319,75 @@ func _tickets_to_seeds() -> int:
 	rebirth_tickets = 0
 	_add_seeds(n * REBIRTH_TICKET_SEEDS)
 	return n * REBIRTH_TICKET_SEEDS
+
+
+var swap_day: = ""
+var swap_today: = 0
+var swap_week: = ""
+const SWAP_TIP = "고구마 교환! 환생 포인트 +%s"
+const SWAP_WEEK_TIP = "지난주 남은 고구마 → 환생 포인트 +%s"
+
+
+func swap_open() -> bool:
+	return rebirth_done()
+
+
+func swap_date() -> String:
+	return Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system() + (rank.clock_gap if rank.clock_known else 0.0)) + 9 * 3600)
+
+
+func swap_used() -> int:
+	return swap_today if swap_day == swap_date() else 0
+
+func swap_left() -> int:
+	return maxi(0, T.SWAP_DAY_MOST - swap_used())
+
+
+func swap_price(k: int = -1) -> float:
+	return T.SWAP_FIRST * pow(T.SWAP_GROW, swap_used() if k < 0 else k)
+
+
+func swap_can(have: float, most: int = 1 << 30) -> Array:
+	var k = swap_used()
+	var n: = 0
+	var cost: = 0.0
+	while n < mini(swap_left(), most):
+		var price = swap_price(k + n)
+		if cost + price > have: break
+		cost += price
+		n += 1
+	return [n, cost]
+
+
+func swap_now(most: int = 1 << 30) -> int:
+	if not swap_open(): return 0
+	var r = swap_can(food, most)
+	if r[0] <= 0: return 0
+	if swap_day != swap_date():
+		swap_day = swap_date()
+		swap_today = 0
+	food = maxf(0.0, food - r[1])
+	swap_today += r[0]
+	_add_seeds(r[0])
+	_save_progress()
+	return r[0]
+
+
+
+func _swap_week_check() -> void :
+	if not ending_rank() or not rank.clock_known: return
+	var w = rank.week_now()
+	if w == swap_week: return
+	var first = swap_week == ""
+	swap_week = w
+	if first:
+		_save_progress()
+		return
+	var got = swap_now()
+	food = 0.0
+	food_bit = 0.0
+	_save_progress()
+	tip = {"text": L(SWAP_WEEK_TIP) % comma(got), "age": 0.0}
 
 var life_start: = 0
 
@@ -5013,7 +5435,15 @@ func rebirth_shown() -> bool:
 
 
 func seed_mult() -> float:
-	return 1.0 + T.SEED_BONUS * seeds_all
+	return 1.0 + T.SEED_BONUS * seed_bonus_count(seeds_all)
+
+
+func seed_bonus_count(n: int) -> int:
+	return mini(n, T.SEED_BONUS_MOST)
+
+
+func seed_bonus_full() -> bool:
+	return seeds_all >= T.SEED_BONUS_MOST
 
 
 func _add_seeds(n: int) -> void :
@@ -5103,24 +5533,53 @@ func boost_sale() -> float:
 	return maxf(0.0, 1.0 - T.SEED_SHOP.boost_sale.each * seed_n("boost_sale"))
 
 func rainbow_name() -> bool:
-	return seed_n("rainbow") > 0
+	return seed_n("rainbow") > 0 and not rainbow_off
 
 
 func my_icon() -> int:
-	if seed_n("icon") <= 0: return -1
+	if seed_n("icon") <= 0 or rank_icon == ICON_OFF: return -1
 	return rank_icon if rank_icon >= 0 and rank_icon < T.MY_LOOKS.size() else shown_look()
 
 
+func my_bar() -> int:
+	var n = clampi(seed_n("bar"), 0, 3)
+	return n if rank_bar_pick < 0 or rank_bar_pick > n else rank_bar_pick
+
+
+func _bar_choose(i: int) -> void :
+	if seed_n("bar") <= 0 or i < 0 or i > seed_n("bar"): return
+	rank_bar_pick = i
+	_save_progress()
+	rank.bar_want = my_bar()
+	rank.send_bar()
+
+
+func _rainbow_toggle() -> void :
+	if seed_n("rainbow") <= 0: return
+	rainbow_off = not rainbow_off
+	_save_progress()
+	rank.rainbow_owned = rainbow_name()
+	rank.send_rainbow()
+
+
+func _open_rank_pick(kind: String) -> void :
+	if seed_n(kind) <= 0: return
+	pick_kind = kind
+	icon_pick_open = true
+
+
 func _icon_sync() -> void :
-	rank.icon_want = my_icon()
+	rank.icon_want = look_to_id(my_icon())
 	rank.send_icon()
 
 
-func boss_calm() -> float:
-	return T.SEED_SHOP.boss_calm.each * seed_n("boss_calm")
+func boss_hunt(k: int = -1) -> float:
+	var n = seed_n("boss_hunt") if k < 0 else k
+	return float(T.SEED_SHOP.boss_hunt.value[n - 1]) if n > 0 else 0.0
 
-func boss_hunt() -> float:
-	return T.SEED_SHOP.boss_hunt.each * seed_n("boss_hunt")
+
+func seed_mini_x(k: int = -1) -> float:
+	return 1.0 + T.SEED_SHOP.mini_x.each * (seed_n("mini_x") if k < 0 else k)
 
 
 func dig_revives() -> int:
@@ -5138,6 +5597,8 @@ func _seed_buy(id: String) -> void :
 	seed_ups[id] = seed_n(id) + 1
 
 	if id == "icon": rank_icon = shown_look()
+
+	if id == "bar": rank_bar_pick = -1
 	sound.play("buy")
 	hub_save_left = -1.0
 	_save_progress()
@@ -5146,6 +5607,9 @@ func _seed_buy(id: String) -> void :
 		rank.rainbow_owned = true
 		rank.send_rainbow()
 	if id == "icon": _icon_sync()
+	if id == "bar":
+		rank.bar_want = my_bar()
+		rank.send_bar()
 
 
 
@@ -5181,6 +5645,8 @@ func rebirth() -> bool:
 	crew_cheer = {}
 	boosts = {}
 
+	gazua_bet = gazua_none()
+	gazua_pick = gazua_pick_none()
 
 	dot_seen.erase("boost")
 	food = start_food()
@@ -5201,6 +5667,12 @@ var seed_pick: = ""
 
 var rank_icon: = -1
 var icon_pick_open: = false
+
+
+const ICON_OFF: = -2
+var rank_bar_pick: = -1
+var rainbow_off: = false
+var pick_kind: = "icon"
 const REBIRTH_TIP = "환생! 환생 포인트 +%s"
 
 const UPDATE_TIP = "새 버전이 나왔어요! 설정의 복구 코드를 복사한 뒤 다시 받아 주세요"
@@ -5240,6 +5712,39 @@ func rebirth_go_rect() -> Rect2:
 func rebirth_bar_rect() -> Rect2:
 	var b = rebirth_box()
 	return Rect2(b.position.x + 206.0, b.position.y + 58.0, 212.0, 14.0)
+
+
+func swap_go_rect() -> Rect2:
+	var g = rebirth_go_rect()
+	return Rect2(g.position.x - g.size.x - 12.0, g.position.y, g.size.x, g.size.y)
+
+
+func swap_cost_text() -> String:
+	if swap_left() <= 0: return ""
+	return big_text(swap_price())
+
+
+const SWAP_COST_PX: = 28
+const SWAP_COST_ICON: = 30.0
+func swap_cost_spot(text: String) -> Array:
+	var g = swap_go_rect()
+	var size = fit_size(JUA, text, SWAP_COST_PX, g.size.x - 64.0)
+	var tw = JUA.get_string_size(text, LEFT, -1, size).x
+	var iw = SWAP_COST_ICON * art.potato.get_width() / art.potato.get_height()
+	var x0 = g.get_center().x - (iw + 6.0 + tw) * 0.5
+	var y = g.position.y + 58.0
+	return [Vector2(x0 + iw * 0.5, y), Rect2(x0 + iw + 6.0, y - JUA.get_height(size) * 0.5, tw + 4.0, JUA.get_height(size)), size]
+
+
+func rebirth_due_spot(text: String) -> Array:
+	var g = rebirth_go_rect()
+	var size = fit_size(JUA, text, SWAP_COST_PX, g.size.x - 64.0)
+	var tw = JUA.get_string_size(text, LEFT, -1, size).x
+	var star: Texture2D = art.rebirth_star
+	var iw = SWAP_COST_ICON * star.get_width() / star.get_height()
+	var x0 = g.get_center().x - (iw + 6.0 + tw) * 0.5
+	var y = g.position.y + 58.0
+	return [Vector2(x0 + iw * 0.5, y), Rect2(x0 + iw + 6.0, y - JUA.get_height(size) * 0.5, tw + 4.0, JUA.get_height(size)), size]
 
 
 func seed_row(i: int) -> Rect2:
@@ -5362,12 +5867,15 @@ func seed_amount(id: String, k: int) -> String:
 		"crew_x", "rare_t", "fever_often", "lucky_often": return "×%s" % num_text(1.0 + S[id].each * k)
 		"feed_sale", "boost_sale": return "-%s%%" % num_text(S[id].each * k * 100.0) if k > 0 else "0%"
 		"gazua": return "+%s%%" % num_text(S.gazua.each * k * 100.0)
-		"boss_calm": return "-%s%%" % num_text(S.boss_calm.each * k * 100.0) if k > 0 else "0%"
-		"boss_hunt": return "×%s" % num_text(1.0 + S.boss_hunt.each * k)
+		"mini_x": return "×%s" % num_text(seed_mini_x(k))
+		"boss_hunt": return "×%s" % num_text(1.0 + boss_hunt(k))
 		"rainbow", "icon": return L("있음") if k > 0 else L("없음")
+		"bar": return [L("없음"), L("실버"), L("골드"), L("프리즘")][clampi(k, 0, 3)]
 	return L("%s시간") % num_text((T.AWAY_MOST + S.away.each * k) / 3600.0)
 
 func seed_now(id: String) -> String:
+
+	if seed_n(id) > 0 and ((id == "rainbow" and rainbow_off) or (id == "icon" and rank_icon == ICON_OFF) or (id == "bar" and my_bar() == 0)): return L("꺼짐")
 	return seed_amount(id, seed_n(id))
 
 
@@ -5395,10 +5903,11 @@ func seed_line(id: String) -> String:
 		"fever_often": return L("키우기 피버가 터지는 확률")
 		"lucky_often": return L("대박이 터지는 확률")
 		"gazua": return L("가즈아에서 번 고구마 더")
-		"boss_calm": return L("부르는 고구마가 줄어요")
+		"mini_x": return L("미니게임에서 받는 고구마")
 		"boss_hunt": return L("누를 때 더 많이 깎아요")
 		"rainbow": return L("랭킹 이름이 무지개 빛 (영원히)")
 		"icon": return L("랭킹 이름 앞에 루뺘 얼굴 (영원히)")
+		"bar": return L("랭킹 내 줄이 빛나는 바 (영원히)")
 	return L("꺼 둔 동안 일하는 시간")
 
 
@@ -5427,11 +5936,37 @@ func rebirth_texts() -> Array:
 	var out = []
 	var p = rebirth_rect().position
 	out.append(_word_at(L("환생"), p.x + 40.0, p.y + 26.0, 330.0, 50, JUA, INK))
-	var got_line = L("받은 환생 포인트 %s · 모든 고구마 +%s%%") % [comma(seeds_all), num_text(T.SEED_BONUS * seeds_all * 100.0)]
-	out.append(_word_at(got_line, p.x + 40.0, p.y + 92.0, 600.0, 24, BODY, Color(INK, 0.75)))
+	var got_pct = comma(roundi(T.SEED_BONUS * seed_bonus_count(seeds_all) * 100.0))
+	var got_line = L("누적 포인트 %s · 모든 고구마 +%s%% (최대)") % [comma(seeds_all), got_pct] if seed_bonus_full() else L("누적 포인트 %s · 모든 고구마 +%s%% (최대 +%s%%)") % [comma(seeds_all), got_pct, comma(roundi(T.SEED_BONUS * T.SEED_BONUS_MOST * 100.0))]
+	out.append(_word_at(got_line, p.x + 40.0, p.y + 92.0, 600.0, 24, BODY, GOLD.darkened(0.3) if seed_bonus_full() else Color(INK, 0.75)))
 	out.append({"rect": rebirth_seeds_rect(), "text": comma(seeds), "font": JUA, "size": 40, "color": INK, "align": RIGHT})
 
 	var b = rebirth_box().position
+	if swap_open():
+
+		var n: int = swap_can(food)[0]
+		var room = swap_go_rect().position.x - b.x - 24.0
+		out.append(_word_at(L("오늘 교환 %s/%s") % [comma(swap_used()), comma(T.SWAP_DAY_MOST)], b.x + 18.0, b.y + 8.0, room, 21, BODY, Color(INK, 0.7)))
+		out.append(_word_at("+%s" % comma(n), b.x + 78.0, b.y + 40.0, room - 60.0, 48, JUA, INK if n > 0 else Color(INK, 0.4)))
+		var cost = swap_cost_text()
+		if cost == "":
+			out.append({"rect": swap_go_rect().grow_individual(-12.0, -10.0, -12.0, -14.0), "text": L("교환"), "font": JUA, "size": 34, 
+				"color": INK if n > 0 else Color(INK, 0.4), "align": CENTER})
+		else:
+
+			out.append({"rect": swap_go_rect().grow_individual(-12.0, -6.0, -12.0, -44.0), "text": L("교환"), "font": JUA, "size": 30, 
+				"color": INK if n > 0 else Color(INK, 0.4), "align": CENTER})
+			var sp = swap_cost_spot(cost)
+			out.append({"rect": sp[1], "text": cost, "font": JUA, "size": sp[2], "color": INK if n > 0 else Color(INK, 0.45), "align": LEFT})
+		if can_rebirth():
+
+			out.append({"rect": rebirth_go_rect().grow_individual(-12.0, -6.0, -12.0, -44.0), "text": L("환생"), "font": JUA, "size": 30, "color": INK, "align": CENTER})
+			var due = "+" + comma(seeds_due())
+			var dp = rebirth_due_spot(due)
+			out.append({"rect": dp[1], "text": due, "font": JUA, "size": dp[2], "color": INK, "align": LEFT})
+		else:
+			out.append({"rect": rebirth_go_rect().grow_individual(-12.0, -10.0, -12.0, -14.0), "text": L("환생"), "font": JUA, "size": 34, "color": Color(INK, 0.4), "align": CENTER})
+		return out + _seed_shop_texts()
 	out.append(_word_at(L("지금 환생하면") if can_rebirth() else L("환생하면"), b.x + 18.0, b.y + 8.0, 180.0, 21, BODY, Color(INK, 0.7)))
 	out.append(_word_at("+%s" % comma(seeds_due()), b.x + 78.0, b.y + 40.0, 120.0, 48, JUA, INK))
 	var bar = rebirth_bar_rect()
@@ -5442,6 +5977,11 @@ func rebirth_texts() -> Array:
 	out.append(_word_at(need, bar.position.x, bar.position.y - 32.0, bar.size.x, 21, BODY, GOLD.darkened(0.3) if can_rebirth() else LOCK_HINT, RIGHT))
 	out.append({"rect": rebirth_go_rect().grow_individual(-12.0, -10.0, -12.0, -14.0), "text": L("환생"), "font": JUA, "size": 34, 
 		"color": INK if can_rebirth() else Color(INK, 0.4), "align": CENTER})
+	return out + _seed_shop_texts()
+
+
+func _seed_shop_texts() -> Array:
+	var out = []
 
 	var ids = T.SEED_SHOP.keys()
 	for i in range(ids.size()):
@@ -5461,9 +6001,14 @@ func rebirth_texts() -> Array:
 	out.append_array(_change_texts(seed_now(pick), "" if done else seed_amount(pick, seed_n(pick) + 1), s.x + 140.0, s.y + 80.0, 23, false, 290.0))
 	var buy = seed_buy_rect()
 
-	if done and pick == "icon":
+	if pick == "bar" and seed_n("bar") > 0 and not done:
+		var pic = seed_pic()
+		out.append({"rect": Rect2(pic.position.x, pic.end.y - 36.0, pic.size.x, 30.0), "text": L("바꾸기"), "font": JUA, "size": fit_size(JUA, L("바꾸기"), 22, pic.size.x - 12.0), "color": INK, "align": CENTER})
+
+	if done and pick in ["icon", "bar", "rainbow"]:
 		var change = buy.grow_individual(-12.0, -10.0, -12.0, -14.0)
-		out.append({"rect": change, "text": L("바꾸기"), "font": JUA, "size": fit_size(JUA, L("바꾸기"), 30, change.size.x), "color": INK, "align": CENTER})
+		var word = (L("켜기") if rainbow_off else L("끄기")) if pick == "rainbow" else L("바꾸기")
+		out.append({"rect": change, "text": word, "font": JUA, "size": fit_size(JUA, word, 30, change.size.x), "color": INK, "align": CENTER})
 	elif done: out.append({"rect": buy.grow_individual(-12.0, -10.0, -12.0, -14.0), "text": L("최대"), "font": JUA, "size": 30, "color": GOLD, "align": CENTER})
 	else:
 		var price = comma(seed_cost(pick))
@@ -5488,8 +6033,9 @@ func rebirth_ask_texts() -> Array:
 	out.append(_word_at("+%s" % comma(due), g.position.x + 80.0, g.position.y + 44.0, 190.0, 44, JUA, INK))
 	out.append(_word_at(L("모든 고구마"), g.end.x - 220.0, g.position.y + 12.0, 200.0, 22, BODY, Color(INK, 0.7), RIGHT))
 
-	var pct_now = "+%s%%" % big_text(roundf(T.SEED_BONUS * seeds_all * 100.0))
-	var pct_next = "+%s%%" % big_text(roundf(T.SEED_BONUS * mini(seeds_all + due, SEED_MOST) * 100.0))
+	var pct_now = "+%s%%" % big_text(roundf(T.SEED_BONUS * seed_bonus_count(seeds_all) * 100.0))
+	var pct_next = "+%s%%" % big_text(roundf(T.SEED_BONUS * seed_bonus_count(mini(seeds_all + due, SEED_MOST)) * 100.0))
+	if seeds_all + due >= T.SEED_BONUS_MOST: pct_next += " " + L("최대")
 	out.append_array(_change_texts(pct_now, pct_next, g.end.x - 20.0, g.position.y + 48.0, 28, true, 250.0))
 	out.append(_word_at(L("초기화"), p.x + 32.0, p.y + 440.0, 90.0, 22, BODY, WARN))
 	for d in sp.lose:
@@ -5526,7 +6072,7 @@ func _draw_seed_icon(at: Vector2, tall: float, a: float = 1.0) -> void :
 
 const SEED_AUG_ICONS = {"luck": "luck", "fever_x": "feverish", "fever_t": "area_time", "lucky_x": "jackpot", "tap": "finger", "auto": "beat", "rare": "gold", 
 	"meteor": "star", "start_lv": "strong", "ad_fever": "fireworks", "crew_x": "scare", "feed_sale": "replant", "boost_sale": "artisan", "rare_t": "starlit", 
-	"fever_often": "king", "lucky_often": "midas", "gazua": "spud"}
+	"fever_often": "king", "lucky_often": "midas", "gazua": "spud", "mini_x": "harvest"}
 func _draw_seed_shop_icon(id: String, box: Rect2, a: float = 1.0) -> void :
 	var tint = Color(1.0, 1.0, 1.0, a)
 	if SEED_AUG_ICONS.has(id):
@@ -5549,7 +6095,11 @@ func _draw_seed_shop_icon(id: String, box: Rect2, a: float = 1.0) -> void :
 
 		"icon": _draw_rank_icon(box.get_center(), minf(box.size.x, box.size.y) * 0.44, my_icon() if my_icon() >= 0 else shown_look(), 0, a)
 
-		"boss_calm": _draw_fit_tint(art.boss, box.grow( - box.size.x * 0.04), tint)
+		"bar":
+			var h = box.size.y * 0.46
+			var w = box.size.x * 0.84
+			RankBar.draw_bar(self, Rect2(box.get_center() - Vector2(w, h) * 0.5, Vector2(w, h)), mini(my_bar() + 1, 3), 0)
+
 		"boss_hunt":
 			_draw_fit_tint(art.boss, Rect2(box.position, box.size * 0.86), tint)
 			_draw_fit_tint(art.aug_finger, Rect2(box.position + box.size * 0.5, box.size * 0.5), tint)
@@ -5573,10 +6123,18 @@ const ICON_PICK_TOP: = 128.0
 func icon_pick_count() -> int:
 	return clampi(looks_reached() + 1, 1, T.MY_LOOKS.size())
 
+
+const BAR_PICK_ROW: = 64.0
+const BAR_PICK_GAP: = 14.0
+const BAR_PICK_NAMES = ["끄기", "실버", "골드", "프리즘"]
 func icon_pick_rect() -> Rect2:
-	var rows = ceili(icon_pick_count() / float(ICON_PICK_COLS))
-	var tall = ICON_PICK_TOP + rows * (ICON_PICK_CELL + ICON_PICK_GAP) - ICON_PICK_GAP + 32.0
+	var tall: float
+	if pick_kind == "bar": tall = ICON_PICK_TOP + 4 * (BAR_PICK_ROW + BAR_PICK_GAP) - BAR_PICK_GAP + 36.0
+	else:
+		var rows = ceili((icon_pick_count() + 1) / float(ICON_PICK_COLS))
+		tall = ICON_PICK_TOP + rows * (ICON_PICK_CELL + ICON_PICK_GAP) - ICON_PICK_GAP + 32.0
 	return Rect2(col_x() + (T.COLUMN_W - 640.0) * 0.5, maxf(0.0, (view().y - tall) * 0.5), 640.0, tall)
+
 
 func icon_pick_cell(i: int) -> Rect2:
 	var r = icon_pick_rect()
@@ -5584,34 +6142,63 @@ func icon_pick_cell(i: int) -> Rect2:
 	var left = r.position.x + (r.size.x - ICON_PICK_COLS * step + ICON_PICK_GAP) * 0.5
 	return Rect2(left + (i % ICON_PICK_COLS) * step, r.position.y + ICON_PICK_TOP + (i / ICON_PICK_COLS) * step, ICON_PICK_CELL, ICON_PICK_CELL)
 
+func bar_pick_cell(i: int) -> Rect2:
+	var r = icon_pick_rect()
+	return Rect2(r.position.x + 40.0, r.position.y + ICON_PICK_TOP + i * (BAR_PICK_ROW + BAR_PICK_GAP), r.size.x - 80.0, BAR_PICK_ROW)
+
 func icon_pick_close_rect() -> Rect2:
 	var r = icon_pick_rect()
 	return Rect2(r.end.x - 92.0, r.position.y + 26.0, 64.0, 64.0)
 
 func icon_pick_buttons() -> Array:
 	var out = []
-	for i in range(icon_pick_count()): out.append({"id": "icon_pick_%d" % i, "rect": icon_pick_cell(i), "frame": ""})
+	if pick_kind == "bar":
+		for i in range(seed_n("bar") + 1): out.append({"id": "bar_pick_%d" % i, "rect": bar_pick_cell(i), "frame": ""})
+	else:
+		for i in range(icon_pick_count() + 1): out.append({"id": "icon_pick_%d" % i, "rect": icon_pick_cell(i), "frame": ""})
 	out.append({"id": "icon_pick_close", "rect": icon_pick_close_rect(), "frame": "button"})
 	return out
 
 func icon_pick_texts() -> Array:
 	var p = icon_pick_rect().position
+	if pick_kind == "bar":
+		var out = [_word_at(L("랭킹 바"), p.x + 40.0, p.y + 26.0, 440.0, 46, JUA, INK), 
+			_word_at(L("산 단계 중 하나를 골라요"), p.x + 40.0, p.y + 84.0, 480.0, 22, BODY, Color(INK, 0.7))]
+		for i in range(4):
+			var c = bar_pick_cell(i)
+			var got = i <= seed_n("bar")
+			out.append(_word_at(L(BAR_PICK_NAMES[i]), c.position.x + 24.0, c.position.y + 14.0, 260.0, 30, JUA, INK if got else Color(INK, 0.4)))
+			if not got: out.append(_word_at(L("아직 안 샀어요"), c.position.x + 280.0, c.position.y + 20.0, c.size.x - 304.0, 22, BODY, Color(INK, 0.45), RIGHT))
+		return out
+	var off = icon_pick_cell(icon_pick_count())
 	return [_word_at(L("랭킹 아이콘"), p.x + 40.0, p.y + 26.0, 440.0, 46, JUA, INK), 
-		_word_at(L("닿아 본 모습 중 하나를 골라요"), p.x + 40.0, p.y + 84.0, 480.0, 22, BODY, Color(INK, 0.7))]
+		_word_at(L("닿아 본 모습 중 하나를 골라요"), p.x + 40.0, p.y + 84.0, 480.0, 22, BODY, Color(INK, 0.7)), 
+		{"rect": off.grow(-6.0), "text": L("끄기"), "font": JUA, "size": fit_size(JUA, L("끄기"), 28, off.size.x - 12.0), "color": Color(INK, 0.75), "align": CENTER}]
 
 func _draw_icon_pick() -> void :
 	draw_style_box(boxes.popup, icon_pick_rect())
+	if pick_kind == "bar":
+		var now = my_bar()
+		for i in range(4):
+			var c = bar_pick_cell(i)
+			if i == now: _draw_soft(c.grow(5.0), PAPER, 18, 3, GOLD)
+			if i == 0: _draw_soft(c, SOFT_TILE, 12)
+			else: RankBar.draw_bar(self, c, i, i)
+
+			if i > seed_n("bar"): _draw_soft(c, Color(PAPER, 0.6), 12)
+		return
 	var mine = my_icon()
-	for i in range(icon_pick_count()):
+	for i in range(icon_pick_count() + 1):
 		var c = icon_pick_cell(i)
-		if i == mine: _draw_soft(c, PAPER, 18, 3, GOLD)
+		var picked = i == mine or (i == icon_pick_count() and mine < 0)
+		if picked: _draw_soft(c, PAPER, 18, 3, GOLD)
 		else: _draw_soft(c, SOFT_TILE, 18)
-		_draw_rank_icon(c.get_center(), 36.0, i)
+		if i < icon_pick_count(): _draw_rank_icon(c.get_center(), 36.0, i)
 
 
 func _icon_choose(i: int) -> void :
-	if seed_n("icon") <= 0 or i < 0 or i >= icon_pick_count(): return
-	rank_icon = i
+	if seed_n("icon") <= 0 or i < 0 or i > icon_pick_count(): return
+	rank_icon = i if i < icon_pick_count() else ICON_OFF
 	_save_progress()
 	_icon_sync()
 
@@ -5702,7 +6289,7 @@ func _draw_rebirth_back() -> void :
 	var b = rebirth_box()
 	_draw_soft(b, SOFT_GOLD if can_rebirth() else SOFT_TILE, 18)
 	_draw_seed_icon(b.position + Vector2(44.0, 68.0), 54.0)
-	_draw_bar(rebirth_bar_rect(), rebirth_bar_k())
+	if not swap_open(): _draw_bar(rebirth_bar_rect(), rebirth_bar_k())
 	var ids = T.SEED_SHOP.keys()
 	var pick = seed_picked()
 	for i in range(ids.size()):
@@ -5717,12 +6304,18 @@ func _draw_rebirth_back() -> void :
 		if not done:
 			var w = JUA.get_string_size(comma(seed_cost(id)), LEFT, -1, fit_size(JUA, comma(seed_cost(id)), 24, r.size.x - 82.0)).x
 			_draw_seed_icon(Vector2(r.end.x - 12.0 - w - 18.0, r.position.y + 28.0), 28.0, a)
-		_draw_pips(Vector2(r.get_center().x, r.end.y - 11.0), seed_n(id), seed_most(id), 10.0, 8.0, 3.0)
+		_draw_pips(Vector2(r.get_center().x, r.end.y - 11.0), seed_n(id), seed_most(id), 10.0, 8.0, 3.0, true, r.size.x - 24.0)
 	var s = seed_info_rect()
 	_draw_soft(s, PAPER, 18, 3, GOLD)
-	_draw_soft(seed_pic(), SOFT_TILE, 14)
-	_draw_seed_shop_icon(pick, seed_pic().grow(-12.0))
-	_draw_pips(Vector2(s.position.x + 140.0, s.position.y + 114.0), seed_n(pick), seed_most(pick), 24.0, 10.0, 5.0, false)
+	var pic = seed_pic()
+	if pick == "bar" and seed_n("bar") > 0 and seed_n("bar") < seed_most("bar"):
+
+		_draw_soft(pic, SOFT_GOLD, 14, 2, GOLD)
+		_draw_seed_shop_icon(pick, Rect2(pic.position.x + 12.0, pic.position.y + 6.0, pic.size.x - 24.0, pic.size.y - 46.0))
+	else:
+		_draw_soft(pic, SOFT_TILE, 14)
+		_draw_seed_shop_icon(pick, pic.grow(-12.0))
+	_draw_pips(Vector2(s.position.x + 140.0, s.position.y + 114.0), seed_n(pick), seed_most(pick), 24.0, 10.0, 5.0, false, seed_buy_rect().position.x - 16.0 - (s.position.x + 140.0))
 
 
 func _draw_rebirth_ask() -> void :
@@ -5756,6 +6349,22 @@ func _draw_rebirth_front() -> void :
 		_draw_close_x(x.get_center() + Vector2(0.0, -2.0), 12.0, INK)
 		_base(win_base)
 		return
+
+	if swap_open():
+		var cost = swap_cost_text()
+		if cost != "":
+			_press_base(swap_go_rect().get_center())
+			var at: Vector2 = swap_cost_spot(cost)[0]
+			if swap_can(food)[0] > 0: _draw_food_icon(at, SWAP_COST_ICON)
+			else:
+				var p: Texture2D = art.potato
+				var wide = SWAP_COST_ICON * p.get_width() / p.get_height()
+				draw_texture_rect(p, Rect2(at.x - wide * 0.5, at.y - SWAP_COST_ICON * 0.5, wide, SWAP_COST_ICON), false, Color(1, 1, 1, 0.45))
+			_base(win_base)
+		if can_rebirth():
+			_press_base(rebirth_go_rect().get_center())
+			_draw_seed_icon(rebirth_due_spot("+" + comma(seeds_due()))[0], SWAP_COST_ICON)
+			_base(win_base)
 	var pick = seed_picked()
 	if seed_n(pick) >= seed_most(pick): return
 	var buy = seed_buy_rect()
@@ -5775,6 +6384,8 @@ static func L(s: String) -> String:
 const BIG_TOP: = 1e+64
 static func big_text(n: float) -> String:
 	if is_nan(n): return "0"
+
+	if n >= FOOD_MOST: return L("최대")
 	if n < 100000.0: return comma(int(n))
 
 	var units: Array = Lang.units()
@@ -5904,10 +6515,10 @@ func _mini_pause_close() -> void :
 
 
 func mini_due() -> float:
-	if jar_on(): return jar_got + unit_value(maxi(0, jar_units() - jar_paid), mini_cut())
-	if tower_on(): return tower_got + unit_value(maxi(0, tower_units() - tower_paid), mini_cut())
-	if dig_on(): return dig_got + unit_value(maxi(0, dig_units() - dig_paid), mini_cut())
-	if cling_on(): return cling_got + unit_value(maxi(0, cling_units() - cling_paid), cling_cut())
+	if jar_on(): return maxf(jar_got, mini_food("jar", jar_units()))
+	if tower_on(): return maxf(tower_got, mini_food("tower", tower_units()))
+	if dig_on(): return maxf(dig_got, mini_food("dig", dig_units()))
+	if cling_on(): return maxf(cling_got, mini_food("cling", cling_units()))
 	return 0.0
 
 
@@ -6118,7 +6729,7 @@ func _jar_step(delta: float) -> void :
 
 			sound.play("paid", 1.3, -3.0)
 			_glitter(Vector2(col_x() + 360.0, T.HUD_TOP + 30.0), 16, ["ffd75e", "fff3c4", "9fd8ff"])
-			jar_flash = {"text": JAR_STEP_FLASH % comma(e.score), "sub": JAR_STEP_SUB % big_text(unit_value(e.units, mini_cut())), "age": 0.0}
+			jar_flash = {"text": JAR_STEP_FLASH % comma(e.score), "sub": JAR_STEP_SUB % big_text(unit_value(e.units, mini_cut("jar"))), "age": 0.0}
 		elif e.kind == "rain":
 			_jar_glitter(e.at, 4, ["9fd8ff", "fff3c4"])
 			sound.play("sy_pop", 1.6, -10.0)
@@ -6198,12 +6809,14 @@ func _jar_pay() -> void :
 
 	var best = jar.end >= 0.0 and _pass_best(jar_beat())
 	var due = jar_units() - jar_paid
-	if due <= 0:
+	var more = mini_food("jar", jar_units()) - jar_got
+	if (due <= 0 and more <= 0.0) or not mini_food_open("jar"):
 		if best: _save_progress()
 		return
-	jar_paid += due
-	_pass_add(due)
-	jar_got = minf(jar_got + _give(due, mini_cut()), FOOD_MOST)
+	if due > 0:
+		jar_paid += due
+		_pass_add(due)
+	if more > 0.0: jar_got = minf(jar_got + _add_food(more), FOOD_MOST)
 	_save_progress()
 
 
@@ -6760,7 +7373,7 @@ func _tower_step(delta: float) -> void :
 		if e.kind == "rare":
 			sound.play("jackpot", 1.25, -4.0)
 			_glitter(at, 18, ["ffd75e", "fff3c4", "ffb84d"])
-			tower_flash = {"text": "레어 덤 +%s" % big_text(unit_value(T.TOWER_RARE_UNITS, mini_cut())), "age": 0.0, "gold": true}
+			tower_flash = {"text": "레어 덤 +%s" % big_text(unit_value(T.TOWER_RARE_UNITS, mini_cut("tower"))), "age": 0.0, "gold": true}
 		elif e.kind == "double":
 
 			_glitter(at, 12, ["ffd75e", "fff3c4", "ff9ec4"])
@@ -6770,7 +7383,7 @@ func _tower_step(delta: float) -> void :
 			sound.play("paid", 1.35, -4.0)
 			_glitter(at, 20, ["8fe3a0", "fff3c4", "ffd75e"])
 			var n = int(e.n)
-			tower_flash = {"text": L(TOWER_SAME_FLASH) % [L(SAME_WORDS[n]) if SAME_WORDS.has(n) else L("%d마리") % n, big_text(unit_value(T.TOWER_SAME_UNITS, mini_cut()))], "age": 0.0, "gold": true}
+			tower_flash = {"text": L(TOWER_SAME_FLASH) % [L(SAME_WORDS[n]) if SAME_WORDS.has(n) else L("%d마리") % n, big_text(unit_value(T.TOWER_SAME_UNITS, mini_cut("tower")))], "age": 0.0, "gold": true}
 		elif e.kind == "land":
 			sound.play("sy_pop", 1.0 + minf(tower.floors(), 20.0) * 0.012, -6.0)
 			_glitter(at, 4, ["ffd27a", "fff3c4"])
@@ -6790,7 +7403,7 @@ func _tower_step(delta: float) -> void :
 
 			sound.play("jackpot", 1.2, -2.0)
 			_glitter(at, 24, ["ffd75e", "ff9ec4", "9fd8ff"])
-			tower_flash = {"text": TOWER_KING_FLASH % [tower.floors(), big_text(unit_value(T.TOWER_EXTRA_UNITS, mini_cut()))], "age": 0.0, "gold": true}
+			tower_flash = {"text": TOWER_KING_FLASH % [tower.floors(), big_text(unit_value(T.TOWER_EXTRA_UNITS, mini_cut("tower")))], "age": 0.0, "gold": true}
 		elif e.kind == "heart":
 			sound.play("prey", 1.1, -4.0)
 			_glitter(at, 12, ["ffd27a", "ff9ec4"])
@@ -7322,12 +7935,14 @@ func _tower_pay() -> void :
 
 	var best = tower.end >= 0.0 and _pass_best(tower_beat())
 	var due = tower_units() - tower_paid
-	if due <= 0:
+	var more = mini_food("tower", tower_units()) - tower_got
+	if (due <= 0 and more <= 0.0) or not mini_food_open("tower"):
 		if best: _save_progress()
 		return
-	tower_paid += due
-	_pass_add(due)
-	tower_got = minf(tower_got + _give(due, mini_cut()), FOOD_MOST)
+	if due > 0:
+		tower_paid += due
+		_pass_add(due)
+	if more > 0.0: tower_got = minf(tower_got + _add_food(more), FOOD_MOST)
 	_save_progress()
 
 
@@ -7494,7 +8109,7 @@ func _dig_step(delta: float) -> void :
 			sound.play("jackpot", 1.25, -4.0)
 			_dig_twinkle(at, 12, ["ffd75e", "fff3c4", "ffb84d"])
 			dig_flies.append({"kind": "rare", "id": e.id, "x": Dig.center(e.c), "y": Dig.center(e.r), "age": 0.0})
-			dig_flash = {"text": DIG_RARE_FLASH % big_text(unit_value(T.DIG_RARE_UNITS, mini_cut())), "age": 0.0}
+			dig_flash = {"text": DIG_RARE_FLASH % big_text(unit_value(T.DIG_RARE_UNITS, mini_cut("dig"))), "age": 0.0}
 		elif e.kind == "guard":
 			sound.play("hit", 1.1, -5.0)
 			_buzz(40)
@@ -7524,7 +8139,7 @@ func _dig_step(delta: float) -> void :
 			dig_hop = 0.0
 			dig_ad = {}
 			_dig_twinkle(dig_king_spot() - Vector2(0.0, 250.0), 12, ["ffd75e", "ff9ec4", "9fd8ff"])
-			dig_flash = {"text": DIG_ROOM_FLASH % big_text(unit_value(T.DIG_ROOM_UNITS, mini_cut())), "age": 0.0}
+			dig_flash = {"text": DIG_ROOM_FLASH % big_text(unit_value(T.DIG_ROOM_UNITS, mini_cut("dig"))), "age": 0.0}
 		elif e.kind == "offer":
 
 			screen_guard = T.AUG_GUARD
@@ -7731,12 +8346,14 @@ func _dig_pay() -> void :
 
 	var best = dig.end >= 0.0 and _pass_best(dig_beat() or dig_beat_deep())
 	var due = dig_units() - dig_paid
-	if due <= 0:
+	var more = mini_food("dig", dig_units()) - dig_got
+	if (due <= 0 and more <= 0.0) or not mini_food_open("dig"):
 		if best: _save_progress()
 		return
-	dig_paid += due
-	_pass_add(due)
-	dig_got = minf(dig_got + _give(due, mini_cut()), FOOD_MOST)
+	if due > 0:
+		dig_paid += due
+		_pass_add(due)
+	if more > 0.0: dig_got = minf(dig_got + _add_food(more), FOOD_MOST)
 	_save_progress()
 
 
@@ -7798,9 +8415,10 @@ func dig_end_lines() -> Array:
 		var parts = []
 		if d.rooms > 0: parts.append("왕의 방 %s번" % comma(d.rooms))
 		if d.rares > 0: parts.append("레어 %s마리" % comma(d.rares))
-		var extra = "%s · 덤 +%s" % [" · ".join(parts), big_text(unit_value(d.bonus, mini_cut()))]
+		var extra = "%s · 덤 +%s" % [" · ".join(parts), big_text(unit_value(d.bonus, mini_cut("dig")))]
 		out.append([extra, BODY, fit_size(BODY, extra, 26, 460.0), INK, 42.0])
 	out.append_array(_end_pass_lines())
+	out.append_array(_end_shop_lines(dig_got))
 	if dig_got > 0: out.append(["고구마 +%s" % big_text(dig_got * count_k(d.end)), JUA, 44, GOLD.darkened(0.25), 60.0])
 	return out
 
@@ -8438,7 +9056,62 @@ func telling() -> bool:
 
 
 
-const GAZUA_PAGE: = 5
+
+const SORT_PAGE: = 5
+
+
+
+var sort_game: Node = null
+const SortProto = preload("res://scripts/sort_proto.gd")
+
+
+func _sort_open(hot_pick: int = -1) -> void :
+	if sort_game != null: return
+	game_info_open = false
+	page_swipes.clear()
+	_drop_drags()
+	sort_game = load("res://scenes/sort_proto.tscn").instantiate()
+	sort_game.host = self
+	sort_game.fixed_hot = hot_pick if hot_pick >= 0 else (1 if sort_pref_hot() else 0)
+	sort_game.position = Vector2(col_x(), 0.0)
+	add_child(sort_game)
+	if sound != null: sound.pause_music(true)
+
+func _sort_close() -> void :
+	if sort_game == null: return
+	var played = sort_game.run_time > 0.0
+	sort_game.queue_free()
+	sort_game = null
+	screen_guard = maxf(screen_guard, 0.3)
+	_page_rest()
+	if sound != null and not held: sound.pause_music(false)
+	if played: _rank_ask_once()
+
+
+func sort_best() -> int:
+	var cfg: = ConfigFile.new()
+	if cfg.load(SortProto.BEST_FILE) != OK: return 0
+	return maxi(0, int(cfg.get_value("best", "score", 0)))
+
+
+func sort_seg_pay(big: bool) -> float:
+	var n = T.SORT_BIG_UNITS if big else T.SORT_SEG_UNITS
+	_pass_add(n)
+	var got = _add_food(unit_value(n, mini_base_cut("sort")))
+	_save_progress()
+	return got
+
+
+func sort_pref_hot() -> bool:
+	var cfg: = ConfigFile.new()
+	if cfg.load(SortProto.BEST_FILE) != OK: return false
+	return bool(cfg.get_value("pref", "hot", false))
+
+
+func sort_mode_rect(is_hot: bool) -> Rect2:
+	var go = game_go_rect()
+	var c = go.get_center().x
+	return Rect2(c + 8.0 if is_hot else c - 248.0, go.position.y, 240.0, go.size.y)
 
 static func gazua_none() -> Dictionary:
 	return {"r": -1, "a": [0.0, 0.0, 0.0, 0.0]}
@@ -8453,6 +9126,11 @@ static func gazua_replay_none() -> Dictionary:
 
 func gazua_on() -> bool:
 	return title and gazua != null
+
+
+func gazua_round_now() -> int:
+	var now = gazua_clock if gazua_clock >= 0.0 else Time.get_unix_time_from_system() * 1000.0
+	return floori(now / float(Gazua.ROUND_MS))
 
 
 
@@ -8484,7 +9162,11 @@ func gazua_shield_toggle() -> bool:
 	return true
 
 
-func _gazua_open() -> void :
+
+var gazua_from_hub: = false
+func _gazua_open(from_hub: bool = false) -> void :
+	gazua_from_hub = from_hub and not games_open
+	if gazua_from_hub: games_open = true
 	game_info_open = false
 	page_swipes.clear()
 	_drop_drags()
@@ -8494,6 +9176,8 @@ func _gazua_open() -> void :
 func _gazua_close() -> void :
 	if gazua != null: gazua.close()
 	gazua = null
+	if gazua_from_hub: _close_games()
+	gazua_from_hub = false
 	screen_guard = 0.3
 	_page_rest()
 
@@ -8708,7 +9392,7 @@ func _cling_step(delta: float) -> void :
 		elif e.kind == "rare":
 			sound.play("jackpot", 1.25, -4.0)
 			_dig_twinkle(low + Vector2(0.0, 20.0), 12, ["ffd75e", "fff3c4", "ffb84d"])
-			cling_flash = {"text": CLING_RARE_FLASH % big_text(unit_value(T.CLING_RARE_UNITS, cling_cut())), "age": 0.0}
+			cling_flash = {"text": CLING_RARE_FLASH % big_text(unit_value(T.CLING_RARE_UNITS, mini_cut("cling"))), "age": 0.0}
 		elif e.kind == "bounce":
 
 			var side = -1.0 if fx_rng.randf() < 0.5 else 1.0
@@ -8755,7 +9439,7 @@ func _cling_step(delta: float) -> void :
 			if int(e.fast) > 0: cling_pops.append({"text": CLING_FAST_POP % comma(int(e.fast)), "age": 0.0, "big": false, "low": true})
 			cling_hop = 0.0
 			cling_hop_big = true
-			if e.king: cling_flash = {"text": CLING_KING_DONE % big_text(unit_value(T.CLING_KING_UNITS, cling_cut())), "age": 0.0}
+			if e.king: cling_flash = {"text": CLING_KING_DONE % big_text(unit_value(T.CLING_KING_UNITS, mini_cut("cling"))), "age": 0.0}
 		elif e.kind == "candy_end":
 			sound.play("paid", 1.1, -6.0)
 			cling_hop = 0.0
@@ -8986,12 +9670,14 @@ func _cling_pay() -> void :
 
 	var best = cling.end >= 0.0 and _pass_best(cling_beat() or cling_beat_top())
 	var due = cling_units() - cling_paid
-	if due <= 0:
+	var more = mini_food("cling", cling_units()) - cling_got
+	if (due <= 0 and more <= 0.0) or not mini_food_open("cling"):
 		if best: _save_progress()
 		return
-	cling_paid += due
-	_pass_add(due)
-	cling_got = minf(cling_got + _give(due, cling_cut()), FOOD_MOST)
+	if due > 0:
+		cling_paid += due
+		_pass_add(due)
+	if more > 0.0: cling_got = minf(cling_got + _add_food(more), FOOD_MOST)
 	_save_progress()
 
 
@@ -9125,6 +9811,7 @@ func cling_end_lines() -> Array:
 	out.append_array(_end_pass_lines())
 
 	if cling_quick_new: out.append([CLING_QUICK_LINE, BODY, fit_size(BODY, CLING_QUICK_LINE, 26, 460.0), GOLD.darkened(0.3), 40.0])
+	out.append_array(_end_shop_lines(cling_got))
 	if cling_got > 0: out.append(["고구마 +%s" % big_text(cling_got * count_k(c.end)), JUA, 44, GOLD.darkened(0.25), 60.0])
 	return out
 
@@ -9139,10 +9826,10 @@ const CLING_BONUS_RISE: = 0.6
 func cling_bonus_parts() -> Array:
 	var c = cling
 	var out = []
-	var quick = unit_value(c.fast / T.CLING_UNIT_POINTS, cling_cut())
+	var quick = unit_value(c.fast / T.CLING_UNIT_POINTS, mini_cut("cling"))
 	if quick > 0.0: out.append(["시간 덤", quick])
-	if c.kings > 0: out.append(["왕 고구마", unit_value(c.kings * T.CLING_KING_UNITS, cling_cut())])
-	if c.rares > 0: out.append(["레어", unit_value(c.rares * T.CLING_RARE_UNITS, cling_cut())])
+	if c.kings > 0: out.append(["왕 고구마", unit_value(c.kings * T.CLING_KING_UNITS, mini_cut("cling"))])
+	if c.rares > 0: out.append(["레어", unit_value(c.rares * T.CLING_RARE_UNITS, mini_cut("cling"))])
 	return out
 
 
@@ -9687,7 +10374,8 @@ func _clear_progress() -> void :
 	wall_seen = 0.0
 	away_food = 0.0
 	away_nap = false
-	naps = 0
+	nap_pp = 0.0
+	nap_left = 0.0
 	picnics = 0
 	picnic_on = false
 	rare_met = {}
@@ -9696,12 +10384,18 @@ func _clear_progress() -> void :
 	rebirths = 0
 	ending_week = ""
 	ending_food = 0.0
+	swap_day = ""
+	swap_today = 0
+	swap_week = ""
 	life_start = int(Time.get_unix_time_from_system())
 	life_taps0 = 0.0
 	life_games0 = 0.0
 	seed_ups = {}
 	rank_icon = -1
+	rank_bar_pick = -1
+	rainbow_off = false
 	seed_back = 0
+	seed_cut_back = 0
 	rebirth_tickets = 0
 	gift_week = ""
 	gift_week_bonus = 0.0
@@ -9732,6 +10426,8 @@ func _clear_progress() -> void :
 	attend_first = false
 	attend_win = {}
 	boons = {}
+	stack_n = 0
+	gold_left = 0
 	meteors = []
 	auto_bit = 0.0
 	hub_fever_left = 0.0
@@ -9745,6 +10441,7 @@ func _clear_progress() -> void :
 	skin = -1
 	boost_ten = false
 	crew_ten = false
+	crew_fifty = false
 	ups = {}
 	best_candy = 0
 	best_time = 0.0
@@ -9801,12 +10498,27 @@ func _read_progress(file: ConfigFile) -> void :
 	code_tip_seen = file.get_value("hub", "code_tip_once", false) == true
 	games_tipped = file.get_value("hub", "games_tip", false) == true
 
-	naps = int(minf(_count(file.get_value("hub", "naps", 0)), float(T.RARE_STORE_MOST)))
+
+	nap_pp = minf(_count(file.get_value("hub", "nap_pp", 0.0)), T.NAP_MOST)
+	var nap_waits = int(minf(_count(file.get_value("hub", "naps", 0)), float(T.RARE_STORE_MOST)))
+	var nap_v = int(_count(file.get_value("hub", "nap_v", 0)))
 	picnics = int(minf(_count(file.get_value("hub", "picnics", 0)), float(T.RARE_STORE_MOST)))
 
 	for id in T.RARE_LOOKS:
 		var n = int(minf(_count(file.get_value("rare_met", id, 0)), float(RARE_MET_MOST)))
 		if n > 0: rare_met[id] = n
+
+	if nap_v < T.NAP_V:
+		var sleep_id = power_with("away")
+		nap_pp = nap_pp * T.RARE_POWERS[sleep_id].away / T.NAP_STEP_OLD + nap_waits * power_value("away")
+		if rare_own(sleep_id) > 0: nap_pp = maxf(nap_pp, T.NAP_AWAY_OLD * rare_k(sleep_id) - 1.0)
+		nap_pp = minf(nap_pp, T.NAP_MOST)
+
+	nap_left = clampf(_count(file.get_value("hub", "nap_left", 0.0)), 0.0, T.NAP_TIME)
+	if nap_v < 3 and nap_pp > 0.0: nap_left = T.NAP_TIME
+	if nap_pp <= 0.0 or nap_left <= 0.0:
+		nap_pp = 0.0
+		nap_left = 0.0
 
 	for id in boost_ids():
 		var k = int(minf(_count(file.get_value("boost", id, 0)), float(boost_most(id))))
@@ -9864,7 +10576,14 @@ func _read_progress(file: ConfigFile) -> void :
 
 
 	seeds_all = int(minf(_count(file.get_value("rebirth", "all", 0)), float(SEED_MOST)))
-	seeds = int(minf(_count(file.get_value("rebirth", "seeds", 0)), float(seeds_all)))
+	var seed_spent: = 0
+	for id in T.SEED_SHOP:
+		var k = int(minf(_count(file.get_value("seed_shop", id, 0)), float(seed_most(id))))
+		if k > 0:
+			seed_ups[id] = k
+			var cost: Array = T.SEED_SHOP[id].cost
+			for i in range(mini(k, cost.size())): seed_spent += int(cost[i])
+	seeds = int(minf(_count(file.get_value("rebirth", "seeds", 0)), float(mini(seeds_all + seed_spent, SEED_MOST))))
 	rebirths = int(minf(_count(file.get_value("rebirth", "count", 0)), float(T.REBIRTH_MOST)))
 	life_start = int(minf(_count(file.get_value("rebirth", "life_start", 0)), 100000000000.0))
 	rebirth_tickets = int(minf(_count(file.get_value("rebirth", "tickets", 0)), float(REBIRTH_TICKETS_MOST)))
@@ -9876,25 +10595,47 @@ func _read_progress(file: ConfigFile) -> void :
 	if week is String and week.length() == 10:
 		ending_week = week
 		ending_food = minf(_count(file.get_value("ending", "food", 0)), FOOD_MOST)
+	var sd = file.get_value("swap", "day", "")
+	if sd is String and sd.length() == 10:
+		swap_day = sd
+		swap_today = int(clampf(_count(file.get_value("swap", "today", 0)), 0.0, float(T.SWAP_DAY_MOST)))
+	var sw = file.get_value("swap", "week", "")
+	if sw is String and sw.length() == 10: swap_week = sw
 	var taps = float(hub_stats.get("taps", 0))
 	var games = float(hub_stats.get("games", 0))
 
 	life_taps0 = minf(_count(file.get_value("rebirth", "life_taps0", taps if rebirths > 0 else 0)), taps)
 	life_games0 = minf(_count(file.get_value("rebirth", "life_games0", games if rebirths > 0 else 0)), games)
-	for id in T.SEED_SHOP:
-		var k = int(minf(_count(file.get_value("seed_shop", id, 0)), float(seed_most(id))))
-		if k > 0: seed_ups[id] = k
 	var icon_look = file.get_value("rank_icon", "look", -1)
-	rank_icon = int(icon_look) if (icon_look is int or icon_look is float) and int(icon_look) >= 0 and int(icon_look) < T.MY_LOOKS.size() else -1
+	rank_icon = (ICON_OFF if int(icon_look) == ICON_OFF else look_from_id(int(icon_look))) if icon_look is int or icon_look is float else -1
+	var bar_look = file.get_value("rank_icon", "bar", -1)
+	rank_bar_pick = int(bar_look) if (bar_look is int or bar_look is float) and int(bar_look) >= 0 and int(bar_look) <= 3 else -1
+	rainbow_off = file.get_value("rank_icon", "rainbow_off", false) == true
 
 	for id in T.SEED_REFUND:
 		var cost: Array = T.SEED_REFUND[id]
 		var k = int(minf(_count(file.get_value("seed_shop", id, 0)), float(cost.size())))
 		var back = 0
 		for i in range(k): back += int(cost[i])
+		if back <= 0: continue
 		var had = seeds
-		seeds = mini(seeds + back, seeds_all)
+		seeds = maxi(seeds, mini(seeds + back, seeds_all))
 		seed_back += seeds - had
+
+	var seed_price_v = int(minf(_count(file.get_value("seed_shop", "price_v", 1)), float(T.SEED_PRICE_VER)))
+	if seed_price_v < T.SEED_PRICE_VER:
+		for id in T.SEED_PRICE_OLD:
+			var k: int = seed_ups.get(id, 0)
+			if k <= 0: continue
+			var old_cost: Array = T.SEED_PRICE_OLD[id]
+			var new_cost: Array = T.SEED_SHOP[id].cost
+			var diff: = 0
+			for i in range(mini(k, mini(old_cost.size(), new_cost.size()))):
+				diff += int(old_cost[i]) - int(new_cost[i])
+			if diff > 0:
+				var had = seeds
+				seeds = mini(seeds + diff, SEED_MOST)
+				seed_cut_back += seeds - had
 
 	for id in DOT_IDS:
 		var got = file.get_value("dots", id, {})
@@ -9913,9 +10654,11 @@ func _read_progress(file: ConfigFile) -> void :
 	if use is String and looks.has(use): look = use
 	look_hub = file.get_value("looks", "hub", true) == true
 	var sk = file.get_value("looks", "skin", -1)
-	skin = int(sk) if (sk is int or sk is float) and int(sk) >= 0 and int(sk) < T.MY_LOOKS.size() else -1
+	skin = look_from_id(int(sk)) if sk is int or sk is float else -1
 	boost_ten = file.get_value("hub", "boost_ten", false) == true
 	crew_ten = file.get_value("hub", "crew_ten", false) == true
+	crew_fifty = file.get_value("hub", "crew_fifty", false) == true
+	if crew_fifty: crew_ten = false
 
 
 	var pass_new = not file.has_section("pass")
@@ -9938,13 +10681,19 @@ func _read_progress(file: ConfigFile) -> void :
 	var slice_raw = file.get_value("attend", "slice", -1)
 	attend_slice = int(slice_raw) if (slice_raw is int or slice_raw is float) and is_finite(float(slice_raw)) and int(slice_raw) >= 0 and int(slice_raw) < T.ATTEND_SLICES.size() else -1
 	attend_first = file.get_value("attend", "first", false) == true
+
+	for id in T.RARE_POWERS:
+		if not T.RARE_POWERS[id].has("time") or T.RARE_POWERS[id].has("drops"): continue
+		var left = minf(_count(file.get_value("boons", id, 0.0)), float(T.RARE_POWERS[id].time) * rare_k(id) * seed_often("rare_t"))
+		if left > 0.0: boons[id] = left
 	_gazua_load(file)
 	_boss_load(file)
 	if _tickets_to_seeds() > 0: pass_new = true
 	if pass_new: _save_progress()
 	if file.has_section_key("progress", "shards") or file.has_section_key("progress", "bank")\
 	or T.OLD_UPGRADES.keys().any( func(id): return file.has_section_key("upgrades", id))\
-	or T.SEED_REFUND.keys().any( func(id): return file.has_section_key("seed_shop", id)) or file.has_section_key("rebirth", "spicy"): _save_progress()
+	or T.SEED_REFUND.keys().any( func(id): return file.has_section_key("seed_shop", id))\
+	or file.has_section_key("rebirth", "spicy") or seed_price_v < T.SEED_PRICE_VER: _save_progress()
 
 
 func _save_progress() -> void :
@@ -9953,14 +10702,19 @@ func _save_progress() -> void :
 	var file = ConfigFile.new()
 	file.set_value("hub", "food", food + (boss.give_wait if boss != null else 0.0))
 	file.set_value("hub", "level", lv)
+
+	file.set_value("hub", "saved_at", int(Time.get_unix_time_from_system()))
 	if feed_steps > 0: file.set_value("hub", "feed_steps", feed_steps)
 	file.set_value("hub", "seen", wall_seen)
 	if artist_seen: file.set_value("hub", "artist_once", true)
 	if code_tip_seen: file.set_value("hub", "code_tip_once", true)
 	if games_tipped: file.set_value("hub", "games_tip", true)
-	file.set_value("hub", "naps", naps)
+	file.set_value("hub", "nap_v", T.NAP_V)
+	file.set_value("hub", "nap_pp", nap_pp)
+	file.set_value("hub", "nap_left", nap_left)
 	file.set_value("hub", "picnics", picnics)
 	for id in rare_met: file.set_value("rare_met", id, rare_met[id])
+	for id in boons: file.set_value("boons", id, snappedf(float(boons[id]), 0.1))
 	file.set_value("rebirth", "seeds", seeds)
 	file.set_value("rebirth", "all", seeds_all)
 	file.set_value("rebirth", "count", rebirths)
@@ -9972,11 +10726,19 @@ func _save_progress() -> void :
 	if ending_week != "":
 		file.set_value("ending", "week", ending_week)
 		file.set_value("ending", "food", ending_food)
+	if swap_day != "":
+		file.set_value("swap", "day", swap_day)
+		file.set_value("swap", "today", swap_today)
+	if swap_week != "": file.set_value("swap", "week", swap_week)
 	file.set_value("rebirth", "life_taps0", life_taps0)
 	file.set_value("rebirth", "life_games0", life_games0)
+	file.set_value("seed_shop", "price_v", T.SEED_PRICE_VER)
 	for id in seed_ups: file.set_value("seed_shop", id, seed_ups[id])
 
-	if rank_icon >= 0: file.set_value("rank_icon", "look", rank_icon)
+	if rank_icon >= 0 or rank_icon == ICON_OFF: file.set_value("rank_icon", "look", look_to_id(rank_icon))
+
+	if rank_bar_pick >= 0: file.set_value("rank_icon", "bar", rank_bar_pick)
+	if rainbow_off: file.set_value("rank_icon", "rainbow_off", true)
 	file.set_value("catch", "shards", shards)
 	for id in crew: file.set_value("crew", id, crew[id])
 	for id in boosts: file.set_value("boost", id, boosts[id])
@@ -10023,9 +10785,10 @@ func _save_progress() -> void :
 	file.set_value("looks", "owned", looks.keys())
 	file.set_value("looks", "use", look)
 	file.set_value("looks", "hub", look_hub)
-	file.set_value("looks", "skin", skin)
+	file.set_value("looks", "skin", look_to_id(skin))
 	file.set_value("hub", "boost_ten", boost_ten)
 	file.set_value("hub", "crew_ten", crew_ten)
+	file.set_value("hub", "crew_fifty", crew_fifty)
 	for id in seen: file.set_value("augs", id, seen[id])
 	for id in stats: file.set_value("stats", id, stats[id])
 	for id in goal_paid: file.set_value("goals", id, goal_paid[id])
@@ -10057,6 +10820,7 @@ func wipe_all() -> void :
 	settings_open = false
 	credits_open = false
 	backup_open = false
+	sync_pick = {}
 	confirm = ""
 	drags.clear()
 	shop_open = false
@@ -10099,19 +10863,25 @@ func spicy_shards() -> float:
 
 
 
+
 func run_food() -> float:
-	var full = clear_food() * spicy_food() * mini_cut()
+	if not mini_food_open("catch"): return 0.0
+	return minf(roundf(run_base() * mini_cut("catch")), FOOD_MOST)
+
+
+func run_base() -> float:
+	var full = clear_food() * spicy_food()
 	if endless: full *= 1.0 + T.ENDLESS_FOOD * maxf(0.0, clock - endless_from) / T.RUN_TIME
 	elif not cleared: full *= T.FAIL_SHARE * clampf(clock / T.RUN_TIME, 0.0, 1.0)
-	return minf(roundf(full), FOOD_MOST)
+	return full
 
 
 func endless_minute_food() -> float:
-	return minf(roundf(clear_food() * spicy_food() * mini_cut() * T.ENDLESS_FOOD * 60.0 / T.RUN_TIME), FOOD_MOST)
+	return minf(roundf(clear_food() * spicy_food() * mini_cut("catch", T.RUN_TIME) * T.ENDLESS_FOOD * 60.0 / T.RUN_TIME), FOOD_MOST)
 
 
 func catch_clear_food() -> float:
-	return minf(roundf(clear_food() * spicy_food() * mini_cut()), FOOD_MOST)
+	return minf(roundf(clear_food() * spicy_food() * mini_cut("catch", T.RUN_TIME)), FOOD_MOST)
 
 
 func clear_shards() -> int:
@@ -10123,11 +10893,38 @@ func mini_rebirth_x() -> float:
 	return 1.0 + T.MINI_REBIRTH_STEP * mini(rebirths, T.MINI_REBIRTH_CAP)
 
 
-func mini_cut() -> float:
-	return T.MINI_FOOD_CUT * mini_rebirth_x()
+func mini_base_cut(game: String) -> float:
+	return T.MINI_FOOD_X.get(game, 1.0) * mini_rebirth_x() * seed_mini_x()
 
-func cling_cut() -> float:
-	return T.CLING_FOOD_CUT * mini_rebirth_x()
+
+func mini_cut(game: String, reach: float = -1.0) -> float:
+	return mini_base_cut(game) * mini_reach_x(game, reach)
+
+
+func mini_reach_x(game: String, reach: float = -1.0) -> float:
+	var r = mini_reach(game) if reach < 0.0 else reach
+	return clampf(r / float(T.MINI_FOOD_MID.get(game, 1.0)), 0.0, T.MINI_FOOD_TOP)
+
+
+
+func mini_reach(game: String) -> float:
+	match game:
+		"catch": return T.RUN_TIME + maxf(0.0, clock - endless_from) if endless else minf(clock, T.RUN_TIME)
+		"jar": return float(jar.score) if jar != null else 0.0
+		"tower": return float(tower.best) if tower != null else 0.0
+		"dig": return float(dig.depth) if dig != null else 0.0
+		"cling": return float(cling.stage - cling.from + 1) if cling != null else 0.0
+	return 0.0
+
+
+var mini_secs_fake: = -1.0
+func mini_food_open(game: String) -> bool:
+	var secs = mini_secs_fake if mini_secs_fake >= 0.0 else (clock if game == "catch" else float(mini_log.get("시간", 0.0)))
+	return secs >= T.MINI_FOOD_FROM
+
+
+func mini_food(game: String, n: int) -> float:
+	return unit_value(n, mini_cut(game)) if mini_food_open(game) else 0.0
 
 
 func unit_food(cut: float = 1.0) -> float:
@@ -10171,7 +10968,7 @@ func _bank(save: bool = true) -> int:
 		_add_food(feed - fed)
 		fed = feed
 
-		var pts = int(feed / maxf(1.0, unit_food(mini_cut())))
+		var pts = int(run_base() / maxf(1.0, unit_food()))
 		if pts > pass_run:
 			_pass_add(pts - pass_run)
 			pass_run = pts
@@ -10263,7 +11060,8 @@ func _rank_run(game: String, key: String, out: Dictionary, hold: bool) -> void :
 
 
 
-const RANK_GAMES = ["catch", "jar", "tower", "dig", "cling", "gazua"]
+
+const RANK_GAMES = ["catch", "jar", "tower", "dig", "cling", "sort"]
 const RANK_ROW: = 58.0
 
 const RANK_HEAD: = 148.0
@@ -10290,7 +11088,10 @@ const BOSS_RANK_NAMES = {"boss_give": "넣기", "boss_tap": "누르기"}
 
 func rank_tabs() -> Array:
 	if rank_board in BOSS_RANK_TABS: return BOSS_RANK_TABS
-	return Rank.BOARDS + [RANK_WEEK]
+
+	var out = Rank.BOARDS.filter( func(k): return k != "gazua")
+	if Rank.BOARDS.has("gazua"): out.append("gazua")
+	return out
 
 static func rank_tab_name(kind: String) -> String:
 	if kind in BOSS_RANK_NAMES: return L(BOSS_RANK_NAMES[kind])
@@ -10336,7 +11137,7 @@ const RANK_FETCH_GAP: = 20000
 
 const RANK_ENDING_SUB = "엔딩 · 주간 고구마"
 const RANK_RULES = {"grow": "환생 · 레벨 순 · 엔딩 뒤엔 고구마 순", "catch": "5분을 버틴 판 · 버틴 시간 순", "jar": "한 병 최고 점수 순", "tower": "한 탑 최고 층 순 · 같으면 딱 맞음 순", 
-	"dig": "한 판 최고 점수 순", "cling": "한 판 최고 점수 순", "gazua": "오늘 번 고구마 순 · 자정에 새로 시작", "week": "모든 플레이어 · 월요일 0시에 새로 시작", 
+	"dig": "한 판 최고 점수 순", "cling": "한 판 최고 점수 순", "sort": "한 판 최고 점수 순", "gazua": "오늘 번 고구마 순 · 자정에 새로 시작", "week": "모든 플레이어 · 월요일 0시에 새로 시작", 
 	"boss_give": "이번 주 모든 루뺘에 넣은 고구마 순", "boss_tap": "이번 주 모든 루뺘를 누른 수 순 · 피버 · 사냥 덤까지"}
 const RANK_FAILED: = "순위표를 받지 못했어요 · 잠시 뒤에 다시 열어 주세요"
 const RANK_STALE: = "서버에 닿지 못해 지난 순위표를 보여 줘요"
@@ -10410,6 +11211,7 @@ func rank_buttons() -> Array:
 	var ids = []
 	if act != "": ids.append(act)
 	if rank_has_top100(): ids.append("rank_top100")
+	if not rank_board in BOSS_RANK_TABS: ids.append("rank_tab_" + RANK_WEEK)
 	ids.append("rank_close")
 	if ids.size() == 1:
 		out.append({"id": "rank_close", "rect": Rect2(r.get_center().x - 150.0, y, 300.0, 84.0), "frame": "button"})
@@ -10418,7 +11220,8 @@ func rank_buttons() -> Array:
 	var w = 290.0 if ids.size() == 2 else (r.size.x - 72.0 - gap * (ids.size() - 1)) / ids.size()
 	for i in range(ids.size()):
 		var x = r.position.x + 36.0 + i * (w + gap) if ids.size() > 2 or i == 0 else r.end.x - 36.0 - w
-		out.append({"id": ids[i], "rect": Rect2(x, y, w, 84.0), "frame": "button_primary" if ids[i] == act else "button"})
+		var lit = ids[i] == act or (ids[i] == "rank_tab_" + RANK_WEEK and rank_board == RANK_WEEK)
+		out.append({"id": ids[i], "rect": Rect2(x, y, w, 84.0), "frame": "button_primary" if lit else "button"})
 	return out
 
 
@@ -10436,7 +11239,10 @@ func rank_score(kind: String, score: float, info) -> Array:
 	match kind:
 		"grow":
 			if score >= Rank.ENDING_BASE:
-				return [big_text(float(data.get("food", Rank.ending_food(score)))), L(RANK_ENDING_SUB)]
+
+				var food = float(data.get("food", Rank.ending_food(score)))
+				if food <= 0.0: return [L("엔딩"), ""]
+				return [big_text(food), L(RANK_ENDING_SUB)]
 			var born = int(floorf(score / Rank.GROW_STEP))
 			return ["Lv %s" % comma(int(score) - born * Rank.GROW_STEP), L("환생 %s") % comma(born) if born > 0 else ""]
 		"catch":
@@ -10447,6 +11253,14 @@ func rank_score(kind: String, score: float, info) -> Array:
 			return [L("%s층") % comma(floors), L("딱 맞음 %s") % comma(int(data.perfect)) if data.has("perfect") else L("딱 맞음 —")]
 		"dig": return [L("%s점") % comma(int(score)), L("깊이 %sm") % comma(int(data.get("depth", 0)))]
 		"cling": return [L("%s점") % comma(int(score)), L("%s단계") % comma(int(data.stage)) if data.has("stage") else ""]
+		"sort":
+
+			var pts = L("%s점") % comma(int(data.get("score", score)))
+			if not data.has("seg"): return [pts, ""]
+			var segs = SortProto.SEG_TIME.size()
+			var reach = L("%s구간") % comma(int(data.seg)) if int(data.seg) <= segs else L("무한 %s구간") % comma(int(data.seg) - segs)
+			if data.has("combo"): reach += " · " + L("콤보 %s") % comma(int(data.combo))
+			return [pts, reach]
 		"gazua": return [("-" if score < 0.0 else "") + big_text(absf(score)), ""]
 		"boss_give": return [big_text(score), ""]
 		"boss_tap": return [L("%s번") % (comma(int(score)) if score < 100000000.0 else big_text(score)), ""]
@@ -10524,10 +11338,12 @@ func rank_texts() -> Array:
 		out.append({"rect": n, "text": rank_note, "font": BODY, "size": fit_size(BODY, rank_note, 22, n.size.x), "color": WARN if rank_note_bad else Color(INK, 0.75), 
 			"align": CENTER})
 	for b in rank_buttons():
-		if b.id.begins_with("rank_tab_") or b.id == "rank_me": continue
-		var word: String = {"rank_join": L("참여하기"), "rank_send": L("올리기"), "rank_close": L("닫기"), "rank_top100": L(RANK_ALL) if rank_top100 else L(RANK_TOP_ONLY)}[b.id]
+		if (b.id.begins_with("rank_tab_") and b.id != "rank_tab_" + RANK_WEEK) or b.id == "rank_me": continue
+		var word: String = {"rank_join": L("참여하기"), "rank_send": L("올리기"), "rank_close": L("닫기"), "rank_top100": L(RANK_ALL) if rank_top100 else L(RANK_TOP_ONLY), 
+			"rank_tab_" + RANK_WEEK: L(RANK_WEEK_NAME)}[b.id]
 		var room = b.rect.grow_individual(-16.0, -10.0, -16.0, -14.0)
-		out.append({"rect": room, "text": word, "font": JUA, "size": fit_size(JUA, word, 36, room.size.x), "color": INK, "align": CENTER})
+
+		out.append({"rect": room, "text": word, "font": JUA, "size": fit_size(JUA, word, 36, room.size.x, 0.6), "color": INK, "align": CENTER})
 	return out
 
 
@@ -10551,9 +11367,11 @@ func _rank_list_texts(out: Array, kind: String) -> void :
 		if at >= rank_total(): break
 		var row = _rank_row(kind, at)
 		var c = rank_row_rect(i)
-		var place = comma(at + 1)
+
+		var tied = kind == "grow" and row is Array and row.size() >= 3 and float(row[2]) >= rank.GROW_TOP
+		var place = "1" if tied else comma(at + 1)
 		out.append({"rect": Rect2(c.position.x + 6.0, c.position.y + 4.0, place_w, c.size.y - 8.0), "text": place, "font": JUA, "size": fit_size(JUA, place, 30, place_w), 
-			"color": GOLD.darkened(0.15) if at < 3 else INK, "align": CENTER})
+			"color": GOLD.darkened(0.15) if at < 3 or tied else INK, "align": CENTER})
 		if not row is Array or row.size() < 3:
 			var wait = L(RANK_ROW_FAILED) if row is String else L(RANK_ROW_WAIT)
 			out.append({"rect": Rect2(c.position.x + 80.0 + shift, c.position.y + 4.0, c.size.x - 90.0 - shift, c.size.y - 8.0), "text": wait, "font": BODY, "size": 22, "color": Color(INK, 0.5), "align": LEFT})
@@ -10570,18 +11388,28 @@ func _rank_list_texts(out: Array, kind: String) -> void :
 			"color": INK, "align": LEFT}
 		if rank_rainbow_row(row): d["rainbow"] = true
 		out.append(d)
+
+		if _rank_is_me(row) and rank_bar_row(row) == 0:
+			out.append({"rect": RankBar.me_tag_rect(c), "text": L("나"), "font": BODY, "size": fit_size(BODY, L("나"), 15, 30.0), "color": PAPER, "align": CENTER})
 		_rank_score_texts(out, c, kind, float(row[2]), row[3] if row.size() > 3 else {})
 
 
 func rank_rainbow_row(row: Array) -> bool:
-	if row.size() > 4 and (row[4] is float or row[4] is int) and int(row[4]) == 1: return true
-	return _rank_is_me(row) and rainbow_name()
+
+	if _rank_is_me(row): return rainbow_name()
+	return row.size() > 4 and (row[4] is float or row[4] is int) and int(row[4]) == 1
 
 
 func rank_icon_row(row: Array) -> int:
-	if _rank_is_me(row) and my_icon() >= 0: return my_icon()
+	if _rank_is_me(row): return my_icon()
 	var at = 6 if rank_board in BOSS_RANK_TABS else 5
-	return Rank.icon_of(row[at]) if row.size() > at else -1
+	return look_from_id(Rank.icon_of(row[at])) if row.size() > at else -1
+
+
+func rank_bar_row(row: Array) -> int:
+	if _rank_is_me(row): return my_bar()
+	var at = 7 if rank_board in BOSS_RANK_TABS else 6
+	return Rank.bar_of(row[at]) if row.size() > at else 0
 
 
 func rank_place_shift() -> float:
@@ -10593,7 +11421,8 @@ func rank_score_ink(kind: String, score: float) -> Color:
 	if kind != "grow": return INK
 	match rank_grade(score):
 		1: return ICON_PINK_DARK.darkened(0.12)
-		2: return ICON_FOIL_DARK.darkened(0.08)
+
+		2: return INK
 	return INK
 
 
@@ -10649,8 +11478,12 @@ func _rank_score_texts(out: Array, c: Rect2, kind: String, score: float, info) -
 		"color": rank_score_ink(kind, score), "align": RIGHT})
 	if words[1] != "":
 		var small: String = words[1]
-		out.append({"rect": Rect2(c.end.x - 280.0, c.position.y + 4.0, 116.0, c.size.y - 8.0), "text": small, "font": BODY, "size": fit_size(BODY, small, 20, 116.0), 
-			"color": Color(INK, 0.7), "align": RIGHT})
+
+		var parts = small.split(" · ") if kind == "sort" else PackedStringArray([small])
+		var tall = (c.size.y - 8.0) / parts.size()
+		for i in range(parts.size()):
+			out.append({"rect": Rect2(c.end.x - 280.0, c.position.y + 4.0 + i * tall, 116.0, tall), "text": parts[i], "font": BODY, 
+				"size": fit_size(BODY, parts[i], 20 if parts.size() == 1 else 17, 116.0), "color": Color(INK, 0.7), "align": RIGHT})
 
 
 func _draw_rank_back() -> void :
@@ -10670,10 +11503,14 @@ func _draw_rank_back() -> void :
 		if at >= total: break
 		var c = rank_row_rect(i)
 		var row = _rank_row(rank_board, at)
-		if row is Array and _rank_is_me(row): _draw_soft(c, SOFT_GOLD, 12)
 		if i < rank_rows() - 1 and at + 1 < total: _draw_row_line(c, rank_row_rect(i + 1))
-
 		if not row is Array or row.size() < 3: continue
+
+		var bar = rank_bar_row(row)
+		if bar > 0: RankBar.draw_bar(self, c, bar, at)
+
+		if _rank_is_me(row) and bar == 0: RankBar.draw_me(self, c)
+
 		var icon = rank_icon_row(row)
 		if icon >= 0:
 			_draw_rank_icon(Vector2(c.position.x + 80.0 + shift + ICON_R, c.get_center().y), ICON_R, icon, rank_grade(float(row[2])) if rank_board == "grow" else 0)
@@ -10686,7 +11523,8 @@ func _draw_rank_back() -> void :
 		var h = maxf(40.0, track.size.y * rank_rows() / total)
 		draw_rect(Rect2(track.position.x, track.position.y + (track.size.y - h) * rank_scroll / most, track.size.x, h), Color(INK, 0.35))
 	var mine_known = int(boss_rank_of(rank_board).get("rank", 0)) > 0 if rank_board in BOSS_RANK_TABS else rank.my_rank(rank_board) > 0
-	_draw_soft(m, SOFT_GOLD if mine_known else SOFT_TILE, 14)
+	if mine_known and my_bar() > 0: RankBar.draw_bar(self, m, my_bar(), 0)
+	else: _draw_soft(m, SOFT_GOLD if mine_known else SOFT_TILE, 14)
 	if not mine_known: return
 
 	var place_n = int(boss_rank_of(rank_board).rank) if rank_board in BOSS_RANK_TABS else rank.my_rank(rank_board)
@@ -10703,7 +11541,7 @@ func _draw_rank_back() -> void :
 
 
 func _open_rank(kind: String) -> void :
-	if not rank.enabled() or not (kind in rank_tabs() or (kind in BOSS_RANK_TABS and boss != null)): return
+	if not rank.enabled() or not (kind in rank_tabs() or kind == RANK_WEEK or (kind in BOSS_RANK_TABS and boss != null)): return
 	if rank_board == "" and (jar_on() or tower_on()): _drop_drags()
 	rank_board = kind
 	rank_scroll = 0
@@ -10827,13 +11665,14 @@ func name_buttons() -> Array:
 func name_texts() -> Array:
 	var r = name_rect()
 	var first = not rank.joined()
-	var code = name_mode == "code"
+	var code = name_mode != "nick"
+	var sync = name_mode == "sync"
 	var x = r.position.x + 30.0
 	var w = r.size.x - 60.0
 	var out = []
-	var head = L(CODE_HEAD) if code else (L("닉네임 정하기") if first else L("닉네임 바꾸기"))
-	out.append({"rect": Rect2(x, r.position.y + 30.0, w, 58.0), "text": head, "font": JUA, "size": 42, "color": INK, "align": CENTER})
-	var lines = [L(CODE_ASK), L(CODE_WARN)] if code else [L(NAME_RULE), L(NAME_ONCE)]
+	var head = (L(SYNC_HEAD) if sync else L(CODE_HEAD)) if code else (L("닉네임 정하기") if first else L("닉네임 바꾸기"))
+	out.append({"rect": Rect2(x, r.position.y + 30.0, w, 58.0), "text": head, "font": JUA, "size": fit_size(JUA, head, 42, w), "color": INK, "align": CENTER})
+	var lines = ([L(SYNC_ASK), L(SYNC_WARN)] if sync else [L(CODE_ASK), L(CODE_WARN)]) if code else [L(NAME_RULE), L(NAME_ONCE)]
 	if first and not code: lines.append(L(NAME_LATER))
 	for i in range(lines.size()):
 		var tint = WARN if code and i == 1 else (GOLD.darkened(0.3) if i == 2 else Color(INK, 0.8))
@@ -10845,7 +11684,7 @@ func name_texts() -> Array:
 		out.append({"rect": n, "text": name_note, "font": BODY, "size": fit_size(BODY, name_note, 22, w), "color": Color(INK, 0.75) if rank_busy else WARN, "align": CENTER})
 	var bs = name_buttons()
 	out.append({"rect": bs[0].rect.grow_individual(-16.0, -10.0, -16.0, -14.0), "text": L("취소"), "font": JUA, "size": 36, "color": INK, "align": CENTER})
-	out.append({"rect": bs[1].rect.grow_individual(-16.0, -10.0, -16.0, -14.0), "text": L("되찾기") if code else (L("정하기") if first else L("바꾸기")), "font": JUA, "size": 36, "color": INK, 
+	out.append({"rect": bs[1].rect.grow_individual(-16.0, -10.0, -16.0, -14.0), "text": (L(SYNC_OK) if sync else L("되찾기")) if code else (L("정하기") if first else L("바꾸기")), "font": JUA, "size": 36, "color": INK, 
 		"align": CENTER})
 	var keys_label = L("숨기기") if name_keys_open else L("자판")
 	out.append({"rect": bs[2].rect.grow_individual(-14.0, -10.0, -14.0, -14.0), "text": keys_label, "font": JUA, "size": fit_size(JUA, keys_label, 34, bs[2].rect.size.x - 28.0), "color": INK, "align": CENTER})
@@ -10859,7 +11698,7 @@ func name_texts() -> Array:
 
 
 func _open_name(mode: String = "nick") -> void :
-	if rank_naming or not (backup.enabled() if mode == "code" else rank.enabled()): return
+	if rank_naming or not (rank.enabled() if mode == "nick" else backup.enabled()): return
 	name_mode = mode
 	rank_naming = true
 	rank_busy = false
@@ -10892,15 +11731,16 @@ func _open_name(mode: String = "nick") -> void :
 		name_field.text_submitted.connect( func(_typed: String): _name_submit())
 		name_layer.add_child(name_field)
 	name_field.max_length = name_most()
-	name_field.placeholder_text = L("복구 코드") if name_mode == "code" else L("닉네임")
-	name_field.text = "" if name_mode == "code" else rank.shown()
+	name_field.placeholder_text = L("닉네임") if name_mode == "nick" else L("복구 코드")
+
+	name_field.text = rank.shown() if name_mode == "nick" else (Backup.shown(backup.peer()) if name_mode == "sync" else "")
 	name_field.visible = false
 	name_keys.reset()
 	_place_name_field()
 
 
 func name_most() -> int:
-	return CODE_TYPED_MOST if name_mode == "code" else Rank.NAME_MAX
+	return Rank.NAME_MAX if name_mode == "nick" else CODE_TYPED_MOST
 
 
 func _name_typed(typed: String) -> void :
@@ -11012,6 +11852,9 @@ func _name_submit() -> void :
 	if not rank_naming or rank_busy or name_field == null: return
 	if name_mode == "code":
 		_code_submit()
+		return
+	if name_mode == "sync":
+		_sync_submit()
 		return
 	var nick = name_field.text.strip_edges()
 	var problem = Rank.name_problem(nick)
@@ -11135,7 +11978,9 @@ func _rank_press(id: String) -> void :
 		return
 	match id:
 		"rank_hub": _open_rank(rank_top_place()[1] if rank_top_place()[1] != "" else "grow")
-		"rank_game": _open_rank(RANK_GAMES[clampi(game_page, 0, RANK_GAMES.size() - 1)])
+		"rank_game":
+			var board: String = RANK_GAMES[clampi(game_page, 0, RANK_GAMES.size() - 1)]
+			if board != "": _open_rank(board)
 
 		"rank_pause": _open_rank("catch")
 		"rank_mini": _open_rank("jar" if jar_on() else ("cling" if cling_on() else "tower"))
@@ -11183,9 +12028,28 @@ const CODE_WARN = "지금 이 기기의 기록은 그 기록으로 바뀌어요"
 const CODE_BAD = "없는 코드예요. 다시 확인해 주세요"
 const CODE_BUSY = "찾는 중이에요"
 const CODE_DONE = "되찾았어요! 새 복구 코드가 생겼어요"
+const FIX_TIP = "자동 구매 오류 · 사고 전 저장으로 되돌림"
 const CODE_SAME = "되찾았어요!"
 
 const CODE_TYPED_MOST: = 14
+
+
+const SYNC_HEAD = "다른 기기와 연동"
+const SYNC_ASK = "다른 기기의 게임 코드를 넣어 주세요"
+const SYNC_WARN = "다른 기기는 먼저 게임을 닫아 주세요"
+const SYNC_OK = "불러오기"
+const SYNC_SELF = "이 기기의 코드예요. 다른 기기 코드를 넣어 주세요"
+const SYNC_PICK = "어느 기록을 남길까요?"
+const SYNC_MINE = "이 기기"
+const SYNC_THEIRS = "다른 기기"
+const SYNC_LOSE = "고르지 않은 쪽 기록은 사라져요"
+const SYNC_KEPT = "이 기기 기록을 남겼어요"
+const SYNC_TOOK = "다른 기기 기록을 가져왔어요"
+const SYNC_NOW = "방금 저장"
+const SYNC_MIN = "%s분 전 저장"
+const SYNC_HOUR = "%s시간 전 저장"
+const SYNC_DAY = "%s일 전 저장"
+const SYNC_UNKNOWN = "저장 시각 모름"
 
 
 func _backup_push(force: bool = false, done: Callable = Callable()) -> void :
@@ -11196,7 +12060,13 @@ func _backup_push(force: bool = false, done: Callable = Callable()) -> void :
 	backup.push(FileAccess.get_file_as_string(progress_path), rank.device() if rank.joined() else "", force, done)
 
 func backup_plan() -> Dictionary:
-	return {"code": 128.0, "line": 226.0, "restore": 290.0, "note": 384.0, "close": 438.0, "height": 438.0 + 84.0 + 44.0}
+	return {"code": 128.0, "line": 226.0, "sync": 290.0, "restore": 382.0, "note": 476.0, "close": 528.0, "height": 528.0 + 84.0 + 44.0}
+
+
+func sync_card_rect(i: int) -> Rect2:
+	var s = backup_rect()
+	var w = (s.size.x - 72.0 - 16.0) * 0.5
+	return Rect2(s.position.x + 36.0 + i * (w + 16.0), s.position.y + 116.0, w, 270.0)
 
 func backup_rect() -> Rect2:
 	var size = Vector2(580.0, backup_plan().height)
@@ -11211,18 +12081,69 @@ func backup_buttons() -> Array:
 	var s = backup_rect()
 	var plan = backup_plan()
 	var out = []
+	if not sync_pick.is_empty():
+		for i in 2:
+			var card = sync_card_rect(i)
+			out.append({"id": "backup_keep" if i == 0 else "backup_take", "rect": Rect2(card.position.x, card.end.y + 14.0, card.size.x, 76.0), "frame": "button"})
+		out.append({"id": "backup_close", "rect": Rect2(s.position.x + 140.0, s.position.y + plan.close, 300.0, 84.0), "frame": "button_primary"})
+		return out
 	if backup.code() != "":
 		var c = backup_code_rect()
 		out.append({"id": "backup_copy", "rect": Rect2(c.end.x + 14.0, c.position.y, 150.0, c.size.y), "frame": "button"})
+	out.append({"id": "backup_sync", "rect": Rect2(s.position.x + 36.0, s.position.y + plan.sync, s.size.x - 72.0, 76.0), "frame": "button"})
 
 	out.append({"id": "backup_restore", "rect": Rect2(s.position.x + 36.0, s.position.y + plan.restore, 246.0, 76.0), "frame": "button"})
 	out.append({"id": "ask_wipe", "rect": Rect2(s.end.x - 282.0, s.position.y + plan.restore, 246.0, 76.0), "frame": "button"})
 	out.append({"id": "backup_close", "rect": Rect2(s.position.x + 140.0, s.position.y + plan.close, 300.0, 84.0), "frame": "button_primary"})
 	return out
 
-const BACKUP_WORDS = {"backup_copy": "복사", "backup_restore": "코드로 되찾기", "ask_wipe": "게임 초기화", "backup_close": "닫기"}
+const BACKUP_WORDS = {"backup_copy": "복사", "backup_sync": "기기 연동", "backup_restore": "코드로 되찾기", "ask_wipe": "게임 초기화", "backup_close": "닫기", 
+	"backup_keep": "이걸로", "backup_take": "이걸로"}
+
+
+static func save_brief(save: String) -> Dictionary:
+	var file = ConfigFile.new()
+	if file.parse(save) != OK: return {}
+	return {"level": int(file.get_value("hub", "level", 0)), "rebirths": int(file.get_value("rebirth", "count", 0)), "food": float(file.get_value("hub", "food", 0.0)), 
+		"at": int(file.get_value("hub", "saved_at", 0))}
+
+
+static func sync_ago(at: int, now: int) -> String:
+	if at <= 0: return L(SYNC_UNKNOWN)
+	var gone = maxi(now - at, 0)
+	if gone < 60: return L(SYNC_NOW)
+	if gone < 3600: return L(SYNC_MIN) % str(gone / 60)
+	if gone < 86400: return L(SYNC_HOUR) % str(gone / 3600)
+	return L(SYNC_DAY) % str(gone / 86400)
+
+func _sync_texts() -> Array:
+	var s = backup_rect()
+	var x = s.position.x + 40.0
+	var w = s.size.x - 80.0
+	var now = int(Time.get_unix_time_from_system())
+	var out = []
+	out.append({"rect": Rect2(x, s.position.y + 40.0, w, 64.0), "text": L(SYNC_PICK), "font": JUA, "size": fit_size(JUA, L(SYNC_PICK), 42, w), "color": INK, "align": CENTER})
+	for i in 2:
+		var card = sync_card_rect(i)
+		var brief: Dictionary = sync_pick.get("mine" if i == 0 else "theirs", {})
+		var cx = card.position.x + 14.0
+		var cw = card.size.x - 28.0
+		var head = L(SYNC_MINE) if i == 0 else L(SYNC_THEIRS)
+		out.append({"rect": Rect2(cx, card.position.y + 14.0, cw, 44.0), "text": head, "font": JUA, "size": fit_size(JUA, head, 32, cw), "color": GOLD.darkened(0.3), "align": CENTER})
+		var lines = ["Lv.%s" % comma(int(brief.get("level", 0))), L("환생 %s") % comma(int(brief.get("rebirths", 0))), L("고구마 %s") % big_text(float(brief.get("food", 0.0))), 
+			sync_ago(int(brief.get("at", 0)), now)]
+		for k in range(lines.size()):
+			out.append({"rect": Rect2(cx, card.position.y + 72.0 + k * 48.0, cw, 40.0), "text": lines[k], "font": BODY, "size": fit_size(BODY, lines[k], 24, cw), 
+				"color": Color(INK, 0.6) if k == 3 else INK, "align": CENTER})
+	out.append({"rect": Rect2(x, s.position.y + 486.0, w, 32.0), "text": L(SYNC_LOSE), "font": BODY, "size": fit_size(BODY, L(SYNC_LOSE), 22, w), "color": WARN, "align": CENTER})
+	for b in backup_buttons():
+		var word: String = L("취소") if b.id == "backup_close" else L(BACKUP_WORDS[b.id])
+		var area = b.rect.grow_individual(-16.0, -10.0, -16.0, -14.0)
+		out.append({"rect": area, "text": word, "font": JUA, "size": fit_size(JUA, word, 36 if b.id == "backup_close" else 32, area.size.x), "color": INK, "align": CENTER})
+	return out
 
 func backup_texts() -> Array:
+	if not sync_pick.is_empty(): return _sync_texts()
 	var s = backup_rect()
 	var plan = backup_plan()
 	var x = s.position.x + 40.0
@@ -11280,8 +12201,17 @@ func _backup_press(id: String) -> void :
 	match id:
 		"backup_open": _open_backup()
 		"backup_close":
+
+			if not sync_pick.is_empty():
+				_sync_keep(false)
+				return
 			backup_open = false
 			_backup_say("")
+		"backup_sync":
+			_backup_say("")
+			_open_name("sync")
+		"backup_keep": _sync_keep(true)
+		"backup_take": _sync_take()
 		"backup_copy":
 			_copy_text(Backup.shown(backup.code()))
 			_backup_say(L(BACKUP_COPIED))
@@ -11309,8 +12239,47 @@ func _code_submit() -> void :
 		_backup_say(L(CODE_SAME) if backup.code() == had else L(CODE_DONE)))
 
 
+func _sync_submit() -> void :
+	var c = Backup.typed_code(name_field.text)
+	if c == "":
+		name_note = L(CODE_BAD)
+		return
+	if c == backup.code():
+		name_note = L(SYNC_SELF)
+		return
+	rank_busy = true
+	name_note = L(CODE_BUSY)
+	backup.peek(c, func(status: int, body: Dictionary):
+		rank_busy = false
+		var brief = save_brief(str(body.get("save", ""))) if status == 200 else {}
+		if brief.is_empty():
+			var why = L(CODE_BAD) if status == 404 or status == 200 else (L(Rank.ERRORS.too_many) if status == 429 else L(Rank.NAME_OFFLINE))
+			if rank_naming: name_note = why
+			else: _backup_say(why, true)
+			return
+		_close_name()
+		sync_pick = {"save": str(body.save), "rank": body.get("rank", null), "theirs": brief, 
+			"mine": {"level": lv, "rebirths": rebirths, "food": food, "at": int(Time.get_unix_time_from_system())}})
 
-func _restore_progress(save: String, rank_row) -> bool:
+
+func _sync_keep(say: bool) -> void :
+	sync_pick = {}
+	_backup_push(true)
+	_backup_say(L(SYNC_KEPT) if say else "")
+
+
+func _sync_take() -> void :
+	var pick = sync_pick
+	sync_pick = {}
+	if not _restore_progress(str(pick.get("save", "")), pick.get("rank", null)):
+		_backup_say(L(CODE_BAD), true)
+		return
+	_backup_push(true)
+	_backup_say(L(SYNC_TOOK))
+
+
+
+func _restore_progress(save: String, rank_row, show_window: bool = true) -> bool:
 	var file = ConfigFile.new()
 	if save == "" or file.parse(save) != OK: return false
 	_mini_drop()
@@ -11329,9 +12298,21 @@ func _restore_progress(save: String, rank_row) -> bool:
 		rank_asked = true
 		_save_options()
 	go_home()
-	settings_open = true
-	backup_open = true
+	if show_window:
+		settings_open = true
+		backup_open = true
 	return true
+
+
+func _fix_got(save: String, id: int) -> void :
+	if save == "" or not _restore_progress(save, null, false): return
+	backup.applied(id)
+	tip = {"text": L(FIX_TIP), "age": 0.0}
+
+	var gain = _add_food(FIX_LUMPS * clear_food())
+	_save_progress()
+	gift_win = FIX_GIFT_NOTE.merged({"kind": "lumps", "amount": FIX_LUMPS, "food": gain})
+	gift_age = 0.0
 
 
 
@@ -12490,7 +13471,8 @@ func _close_market() -> void :
 
 
 func _back() -> void :
-	if license_layer != null: _close_license()
+	if sort_game != null: sort_game.go_back()
+	elif license_layer != null: _close_license()
 	elif rank_naming: _close_name()
 
 	elif rank_ask_shown():
@@ -12568,7 +13550,12 @@ func _back() -> void :
 	elif meet_shown(): _close_meet()
 	elif artist_shown(): _press("artist_ok")
 	elif code_tip_shown(): _press("code_tip_ok")
-	elif gift_shown(): _press("gift_later" if gift_win.get("kind", "") == "update" else "gift_ok")
+	elif gift_shown():
+
+		if gift_win.get("kind", "") == "patch":
+			if live_patch.state == "": _press("gift_later")
+			elif not patch_buttons().is_empty(): _press("gift_ok")
+		else: _press("gift_later" if gift_win.get("kind", "") == "update" else "gift_ok")
 
 	else: _open_settings( not settings_open)
 
@@ -12590,6 +13577,7 @@ func _open_settings(on: bool) -> void :
 	lang_open = false
 	rank_setup = false
 	backup_open = false
+	sync_pick = {}
 	confirm = ""
 
 	if not title and rank_board != "": _close_rank()
@@ -12604,6 +13592,8 @@ func _open_settings(on: bool) -> void :
 func _drop_drags() -> void :
 	fingers_down.clear()
 	holds.clear()
+	feed_holds.clear()
+	crew_holds.clear()
 	rank_drags.clear()
 	page_swipes.clear()
 	jar_aim = null
@@ -12992,6 +13982,10 @@ func _buttons_now() -> Array:
 			rows.append({"id": "ask_main", "rect": Rect2(s.position.x + 36.0, s.position.y + plan.main, 246.0, 84.0), "frame": "button"})
 		var close_r = Rect2(s.position.x + 140.0, s.position.y + plan.close, 300.0, 84.0)
 		if plan.main >= 0.0: close_r = Rect2(s.end.x - 282.0, s.position.y + plan.close, 246.0, 84.0)
+
+		elif can_quit():
+			close_r = Rect2(s.end.x - 282.0, s.position.y + plan.close, 246.0, 84.0)
+			rows.append({"id": "ask_quit", "rect": Rect2(s.position.x + 36.0, s.position.y + plan.close, 246.0, 84.0), "frame": "button"})
 		rows.append({"id": "close", "rect": close_r, "frame": "button_primary"})
 
 		if fps_menu and plan.fps >= 0.0:
@@ -13046,6 +14040,8 @@ func _buttons_now() -> Array:
 	elif code_tip_shown():
 		return [{"id": "code_tip_copy", "rect": code_tip_copy_rect(), "frame": "button_primary"}, {"id": "code_tip_ok", "rect": code_tip_ok_rect(), "frame": "button"}]
 	elif gift_shown():
+		if gift_win.get("kind", "") == "patch":
+			return patch_buttons().map( func(b): return {"id": b.id, "rect": b.rect, "frame": b.frame})
 		if gift_win.get("kind", "") == "update":
 			var out_u = [{"id": "gift_ok", "rect": update_button_rect(false), "frame": "button_primary"}]
 			if update_button_rect(true).has_area(): out_u.push_front({"id": "gift_later", "rect": update_button_rect(true), "frame": "button"})
@@ -13093,9 +14089,17 @@ func _buttons_now() -> Array:
 		for i in range(T.WORKERS.size()):
 			var id: String = T.WORKERS.keys()[i]
 			out.append({"id": "hire_" + id, "rect": crew_buy(i), "frame": "button_primary" if food >= crew_cost(id) else "button"})
-		for ten in [false, true]:
-			out.append({"id": "crew_x10" if ten else "crew_x1", "rect": ten_rect(crew_rect(), ten), "frame": "button_primary" if crew_ten == ten else "button"})
+		if crew_auto_shown(): out.append({"id": "crew_step", "rect": crew_step_rect(), "frame": "button_pressed" if crew_step_open else "button"})
+		else:
+			for ten in [false, true]:
+				out.append({"id": "crew_x10" if ten else "crew_x1", "rect": ten_rect(crew_rect(), ten), "frame": "button_primary" if crew_ten == ten and not crew_fifty else "button"})
+			out.append({"id": "crew_x50", "rect": fifty_rect(crew_rect()), "frame": "button_primary" if crew_fifty else "button"})
+		if crew_auto_shown(): out.append({"id": "crew_auto", "rect": crew_auto_rect(), "frame": "button_primary" if crew_auto_any() else "button"})
 		out.append({"id": "crew_close", "rect": crew_close_rect(), "frame": "button"})
+
+		if crew_auto_shown() and crew_step_open:
+			for i in range(CREW_STEPS.size()):
+				out.append({"id": "crew_pick_%d" % CREW_STEPS[i], "rect": crew_pick_rect(i), "frame": "button_primary" if crew_step() == CREW_STEPS[i] else "button"})
 		return out
 	elif boost_open and title:
 
@@ -13133,13 +14137,21 @@ func _buttons_now() -> Array:
 		if rebirth_ask:
 			return [{"id": "rebirth_yes", "rect": rebirth_yes_rect(), "frame": "button"}, {"id": "rebirth_no", "rect": rebirth_no_rect(), "frame": "button_primary"}]
 		if icon_pick_open: return icon_pick_buttons()
-		out.append({"id": "rebirth_go", "rect": rebirth_go_rect(), "frame": "button_primary" if can_rebirth() else "button"})
+
+		if swap_open():
+			out.append({"id": "swap_go", "rect": swap_go_rect(), "frame": "button_primary" if swap_can(food)[0] > 0 else "button"})
+			out.append({"id": "rebirth_go", "rect": rebirth_go_rect(), "frame": "button"})
+		else: out.append({"id": "rebirth_go", "rect": rebirth_go_rect(), "frame": "button_primary" if can_rebirth() else "button"})
 		var ids = T.SEED_SHOP.keys()
 		for i in range(ids.size()): out.append({"id": "seed_pick_" + ids[i], "rect": seed_row(i), "frame": ""})
 		var pick = seed_picked()
 		if seed_n(pick) < seed_most(pick):
 			out.append({"id": "seed_buy_" + pick, "rect": seed_buy_rect(), "frame": "button_primary" if seed_ready(pick) else "button"})
 		elif pick == "icon": out.append({"id": "icon_change", "rect": seed_buy_rect(), "frame": "button_primary"})
+		elif pick == "bar": out.append({"id": "bar_change", "rect": seed_buy_rect(), "frame": "button_primary"})
+		elif pick == "rainbow": out.append({"id": "rainbow_toggle", "rect": seed_buy_rect(), "frame": "button_primary" if rainbow_off else "button"})
+
+		if pick == "bar" and seed_n("bar") > 0 and seed_n("bar") < seed_most("bar"): out.append({"id": "bar_change", "rect": seed_pic(), "frame": ""})
 		out.append({"id": "rebirth_close", "rect": rebirth_close_rect(), "frame": "button"})
 		return out
 	elif rank_board != "" and title:
@@ -13221,19 +14233,35 @@ func _buttons_now() -> Array:
 
 		var y = hub_act_y()
 		if boss_won():
-			var take = {"id": "boss_take", "rect": Rect2(col_x() + 38.0, y - 2.0, 644.0, 98.0), "frame": "button_primary"}
+
+			var many = boss.info.prizes.size() >= 2
+			var take = {"id": "boss_take", "rect": Rect2(col_x() + 38.0, y - 2.0, 404.0 if many else 644.0, 98.0), "frame": "button" if many else "button_primary"}
 			if not boss.online or boss.claiming: take["alpha"] = 0.55
 			out.append(take)
+			if many:
+				var all = {"id": "boss_take_all", "rect": Rect2(col_x() + 458.0, y - 2.0, 224.0, 98.0), "frame": "button_primary"}
+				if not boss.online or boss.claiming: all["alpha"] = 0.55
+				out.append(all)
 		elif boss.stage() != "hit":
-			for i in range(2):
-				var id = "boss_big" if i == 1 else "boss_small"
-				var b = {"id": id, "rect": Rect2(col_x() + 40.0 + i * 330.0, y, 310.0, HUB_ACT_H), "frame": "button_primary" if i == 1 else "button"}
-				if not boss_can_give(id): b["alpha"] = 0.55
+
+			var w = (T.COLUMN_W - 80.0 - 2.0 * 16.0) / 3.0
+			for i in range(3):
+				var id = ["boss_small", "boss_big", "boss_fill"][i]
+				var b = {"id": id, "rect": Rect2(col_x() + 40.0 + i * (w + 16.0), y, w, HUB_ACT_H), "frame": "button_primary" if i == 1 else "button"}
+				if not (boss_can_fill() if id == "boss_fill" else boss_can_give(id)): b["alpha"] = 0.55
 				out.append(b)
 
 		out.append({"id": "boss_close", "rect": home_rect(), "frame": "button"})
 
-		out.append({"id": "boss_rank", "rect": rank_hub_rect(), "frame": "button"})
+		var rk = rank_hub_rect()
+		rk.size.y = 84.0
+		out.append({"id": "boss_rank", "rect": rk, "frame": "button"})
+
+		if wk_btn_shown():
+			out.append({"id": "boss_wkf", "rect": wk_btn_rect(), "frame": "button"})
+			if wk_pick:
+				for i in range(wk_fevers.size()):
+					out.append({"id": "boss_wkf_%d" % i, "rect": wk_fever_rect(i), "frame": "button"})
 	elif title:
 
 
@@ -13250,6 +14278,8 @@ func _buttons_now() -> Array:
 		if rank.enabled(): out.append({"id": "rank_hub", "rect": rank_hub_rect(), "frame": "button"})
 
 		out.append({"id": "hub_home", "rect": home_rect(), "frame": "button"})
+
+		out.append({"id": "hub_gazua", "rect": gazua_hub_rect(), "frame": "button"})
 
 		if rank.enabled() and boss != null: out.append({"id": "boss_door", "rect": boss_door_rect(), "frame": ""})
 	elif over or cleared:
@@ -13284,6 +14314,7 @@ func result_rows() -> Array:
 	if pass_points > pass_at and not endless:
 		rows.append(["루뺘패스", L("+%s점") % comma(pass_points - pass_at)])
 		if pass_level(pass_points) > pass_level(pass_at): rows.append(["패스 달성", L("%s칸") % comma(pass_level(pass_points))])
+	if run_food() > 0 and seed_mini_x() > 1.0: rows.append(["상점 배수", "×%s" % num_text(seed_mini_x())])
 	if run_food() > 0: rows.append(["고구마 보상", "+%s" % big_text(run_food())])
 	rows.append(["별의 소리로 바꿈", "+%s" % comma(candy / T.CANDY_PER_SHARD)])
 	if clear_shards() > 0: rows.append(["클리어 보상", "+%s" % comma(clear_shards())])
@@ -13533,8 +14564,10 @@ func hub_dex_info() -> Rect2:
 
 func look_level(i: int) -> int:
 	var top = final_look()
-	if i < top: return maxi(0, i) * T.LOOK_EVERY + 1
-	return T.LOOK_FINAL_LV + (i - top) * T.LOOK_LATE_EVERY
+	var first = top - look_steps()
+	if i < first: return maxi(0, i) * T.LOOK_EVERY + 1
+	if i <= top: return T.LOOK_TAIL_LV[i - first]
+	return T.LOOK_STEP_LV + (i - top) * T.LOOK_LATE_EVERY
 
 
 func dex_look_level(i: int) -> int:
@@ -13842,9 +14875,9 @@ static func aug_secret(id: String) -> String:
 
 
 
-const GAME_TABS = ["잡아라", "합쳐라", "쌓아라", "내려가", "먹어라", "가즈아"]
-const GAME_LOGO = [["잡아라!", "루뺘!"], ["합쳐라!", "루뺘!"], ["쌓아라!", "루뺘!"], ["내려가!", "루뺘!"], ["먹어라!", "루뺘!"], ["가즈아!", "루뺘!"]]
-const GAME_STARTS = ["start", "jar_start", "tower_start", "dig_start", "cling_start", "gazua_start"]
+const GAME_TABS = ["잡아라", "합쳐라", "쌓아라", "내려가", "먹어라", "나눠라"]
+const GAME_LOGO = [["잡아라!", "루뺘!"], ["합쳐라!", "루뺘!"], ["쌓아라!", "루뺘!"], ["내려가!", "루뺘!"], ["먹어라!", "루뺘!"], ["나눠라!", "루뺘!"]]
+const GAME_STARTS = ["start", "jar_start", "tower_start", "dig_start", "cling_start", "sort_start"]
 const GAME_SWIPE: = 90.0
 const GAME_SLIDE: = 0.32
 const PAGE_FAR: = 2.0
@@ -13919,6 +14952,7 @@ func game_new(i: int) -> bool:
 	if i == 1: return jar_best <= 0
 	if i == 3: return dig_best <= 0
 	if i == 4: return cling_best <= 0
+	if i == SORT_PAGE: return false
 	return tower_best <= 0
 
 func games_new() -> bool:
@@ -13932,7 +14966,7 @@ func games_new() -> bool:
 
 
 
-const DOT_IDS = ["games", "boost", "trophy", "rebirth", "shop", "goals", "page_0", "hub_dex", "dex"]
+const DOT_IDS = ["games", "boost", "trophy", "rebirth", "shop", "goals", "page_0", "hub_dex", "dex", "gazua"]
 const DOT_SEEN_MOST: = 999999.0
 
 func dot_reasons(id: String) -> Dictionary:
@@ -13966,6 +15000,10 @@ func dot_reasons(id: String) -> Dictionary:
 		if can_rebirth(): out["life"] = rebirths + 1 if not rebirth_done() else T.REBIRTH_MOST + seeds_all
 		for k in T.SEED_SHOP:
 			if seed_ready(k): out["seed_" + k] = seed_n(k) + 1
+	elif id == "gazua":
+		var now_r = gazua_round_now()
+		if gazua_bet.r >= 0 and gazua_bet.r <= now_r: out["bet"] = gazua_bet.r + 1
+		if gazua_pick.r >= 0 and gazua_pick.r <= now_r: out["pick"] = gazua_pick.r + 1
 	return out
 
 
@@ -13982,6 +15020,7 @@ func dot_lit(id: String) -> bool:
 	if id == "goals": return dot_on("goals") or dot_on("dex")
 	if id == "book_goals": return dot_on(book_dot(book_hub(), false))
 	if id == "book_dex": return dot_on(book_dot(book_hub(), true))
+	if id == "hub_gazua": return dot_on("gazua")
 	return dot_on(id)
 
 
@@ -13989,7 +15028,7 @@ func dot_lit(id: String) -> bool:
 func red_dots() -> Array:
 	var out = []
 	var ids = []
-	if hub_shown(): ids = ["games", "boost", "trophy", "rebirth"]
+	if hub_shown(): ids = ["games", "boost", "trophy", "rebirth", "hub_gazua"]
 	elif games_shown(): ids = ["shop", "goals", "page_0"]
 	elif title and not settings_open and book_open(): ids = ["book_goals", "book_dex"]
 	for id in ids:
@@ -14339,14 +15378,21 @@ func game_buttons() -> Array:
 	out.append({"id": "pass_open", "rect": pass_band_rect(), "frame": ""})
 	var go_button = {"id": GAME_STARTS[game_page], "rect": game_go_rect(), "frame": "button_primary"}
 	if game_page == 0: go_button["tint"] = spicy_tint(spicy_pick)
-	out.append(go_button)
+	if game_page == SORT_PAGE:
+		out.append({"id": "sort_mild", "rect": sort_mode_rect(false), "frame": "button_primary"})
+		out.append({"id": "sort_hot", "rect": sort_mode_rect(true), "frame": "button_primary", "tint": spicy_tint(T.SPICY.size() - 1)})
+	else: out.append(go_button)
 	if game_page == 0: out.append_array(game_tool_buttons())
 
 	if cling_from_shown(): out.append_array([{"id": "cfrom_down", "rect": game_spicy_rect(-1), "frame": "button"}, {"id": "cfrom_up", "rect": game_spicy_rect(1), "frame": "button"}])
 	out.append({"id": "games_close", "rect": game_back_rect(), "frame": "button"})
 
-	if rank.enabled() and game_page < RANK_GAMES.size(): out.append({"id": "rank_game", "rect": game_rank_rect(), "frame": "button"})
+	if game_rank_on(): out.append({"id": "rank_game", "rect": game_rank_rect(), "frame": "button"})
 	return out
+
+
+func game_rank_on() -> bool:
+	return rank.enabled() and game_page < RANK_GAMES.size() and RANK_GAMES[game_page] != ""
 
 
 func games_shown() -> bool:
@@ -14379,7 +15425,7 @@ func game_how(i: int) -> String:
 	if i == 1: return L("같은 루뺘끼리 닿으면 한 단계 큰 루뺘로")
 	if i == 3: return L("눌러서 방향을 바꾸며 바위를 피해 내려가요")
 	if i == 4: return L("눌러서 루뺘를 던져 도는 고구마에 붙여요")
-	if i == GAZUA_PAGE: return L("판마다 걸고 로켓이 오르면 늘어요 · 다 잃을 수도 있어요")
+	if i == SORT_PAGE: return L("루뺘는 주간 루뺘 옆 · 고구마는 통 · 썩은 건 위로 나눠요")
 	return L("흔들리는 루뺘를 눌러 떨어뜨려 쌓아요")
 
 
@@ -14390,15 +15436,15 @@ func game_reward(i: int) -> Array:
 		return [L("5분 버티면 고구마 +%s") % big_text(catch_clear_food()), 
 			L("무한 모드 1분마다 고구마 +%s · 클리어 별의 소리 +%s") % [big_text(endless_minute_food()), comma(int(roundf(T.CLEAR_SHARDS * spicy_shards())))]]
 	if i == 1:
-		return [L("%d점마다 고구마 +%s") % [T.JAR_UNIT_POINTS, big_text(unit_value(1, mini_cut()))], L("왕 · 바구니 하나 +%s · 고비마다 덤") % big_text(unit_value(T.JAR_KING_UNITS, mini_cut()))]
-	if i == 3: return [L("%d점마다 고구마 +%s · 1분에 %d번까지") % [T.DIG_UNIT_POINTS, big_text(unit_value(1, mini_cut())), int(T.DIG_UNIT_RATE)], 
-		L("%dm 부터 왕의 방 +%s · 레어 루뺘 +%s") % [T.DIG_ROOMS[0], big_text(unit_value(T.DIG_ROOM_UNITS, mini_cut())), big_text(unit_value(T.DIG_RARE_UNITS, mini_cut()))]]
-	if i == GAZUA_PAGE: return [L("종목에 걸면 다음 발사 %% 만큼 늘거나 줄어요 · %d초마다") % (Gazua.ROUND_MS / 1000), 
-		L("−100%% 면 건 것이 다 사라져요 · 랑쨔코인은 한 판에 최고 +%s%%") % comma(int(roundf((Gazua.mult(3, Gazua.TOP) - 1.0) * 100.0)))]
-	if i == 4: return [L("%d점마다 고구마 +%s · 1분에 %d번까지") % [T.CLING_UNIT_POINTS, big_text(unit_value(1, cling_cut())), int(T.CLING_UNIT_RATE)], 
-		L("%d단계마다 왕 고구마 +%s · 레어 루뺘 +%s") % [T.CLING_KING_EVERY, big_text(unit_value(T.CLING_KING_UNITS, cling_cut())), big_text(unit_value(T.CLING_RARE_UNITS, cling_cut()))]]
-	return [L("%d층마다 고구마 +%s · %d층 쌓으면 +%s") % [T.TOWER_FLOOR_EVERY, big_text(unit_value(1, mini_cut())), T.TOWER_GOAL, big_text(unit_value(T.TOWER_GOAL_UNITS, mini_cut()))], 
-		L("그 뒤 왕을 얹을 때마다 +%s") % big_text(unit_value(T.TOWER_EXTRA_UNITS, mini_cut()))]
+		return [L("%d점마다 고구마 +%s") % [T.JAR_UNIT_POINTS, big_text(unit_value(1, mini_base_cut("jar")))], L("왕 · 바구니 하나 +%s · 고비마다 덤") % big_text(unit_value(T.JAR_KING_UNITS, mini_base_cut("jar")))]
+	if i == 3: return [L("%d점마다 고구마 +%s · 1분에 %d번까지") % [T.DIG_UNIT_POINTS, big_text(unit_value(1, mini_base_cut("dig"))), int(T.DIG_UNIT_RATE)], 
+		L("%dm 부터 왕의 방 +%s · 레어 루뺘 +%s") % [T.DIG_ROOMS[0], big_text(unit_value(T.DIG_ROOM_UNITS, mini_base_cut("dig"))), big_text(unit_value(T.DIG_RARE_UNITS, mini_base_cut("dig")))]]
+	if i == SORT_PAGE: return [L("구간마다 고구마 +%s · 큰 배달 +%s") % [big_text(unit_value(T.SORT_SEG_UNITS, mini_base_cut("sort"))), big_text(unit_value(T.SORT_BIG_UNITS, mini_base_cut("sort")))], 
+		L("무한 모드도 구간마다 받아요")]
+	if i == 4: return [L("%d점마다 고구마 +%s · 1분에 %d번까지") % [T.CLING_UNIT_POINTS, big_text(unit_value(1, mini_base_cut("cling"))), int(T.CLING_UNIT_RATE)], 
+		L("%d단계마다 왕 고구마 +%s · 레어 루뺘 +%s") % [T.CLING_KING_EVERY, big_text(unit_value(T.CLING_KING_UNITS, mini_base_cut("cling"))), big_text(unit_value(T.CLING_RARE_UNITS, mini_base_cut("cling")))]]
+	return [L("%d층마다 고구마 +%s · %d층 쌓으면 +%s") % [T.TOWER_FLOOR_EVERY, big_text(unit_value(1, mini_base_cut("tower"))), T.TOWER_GOAL, big_text(unit_value(T.TOWER_GOAL_UNITS, mini_base_cut("tower")))], 
+		L("그 뒤 왕을 얹을 때마다 +%s") % big_text(unit_value(T.TOWER_EXTRA_UNITS, mini_base_cut("tower")))]
 
 
 func game_picnic_text() -> String:
@@ -14416,9 +15462,7 @@ func game_record(i: int) -> String:
 	if i == 1: return L("처음 해 봐요") if jar_best <= 0 else L("최고 점수 %s · 만든 왕 %s마리") % [comma(jar_best), comma(jar_kings)]
 	if i == 3: return L("처음 해 봐요") if dig_best <= 0 else L("최고 점수 %s · 가장 깊이 %sm") % [comma(dig_best), comma(dig_deep)]
 	if i == 4: return L("처음 해 봐요") if cling_best <= 0 else L("최고 점수 %s · 가장 높이 %s단계") % [comma(cling_best), comma(cling_top)]
-	if i == GAZUA_PAGE:
-		if gazua_profit == 0.0: return L("처음 해 봐요") if gazua_staked() <= 0.0 else L("첫 판을 기다려요")
-		return L("지금까지 번 고구마 %s%s") % ["" if gazua_profit >= 0.0 else "-", big_text(absf(gazua_profit))]
+	if i == SORT_PAGE: return L("처음 해 봐요") if sort_best() <= 0 else L("최고 점수 %s") % comma(sort_best())
 	return L("처음 해 봐요") if tower_best <= 0 else L("최고 %s층") % comma(tower_best)
 
 
@@ -14489,10 +15533,18 @@ func game_texts() -> Array:
 
 	var word = go.grow_individual(-24.0, -10.0, -24.0, -16.0)
 	var word_catch = Rect2(go.position.x + 24.0, go.position.y + 6.0, go.size.x - 48.0, 54.0)
-	out.append({"rect": Rect2(word.position.lerp(word_catch.position, k), word.size.lerp(word_catch.size, k)), "text": L("들어가기") if game_page == GAZUA_PAGE else L("시작"), 
-		"font": JUA, "size": int(round(lerpf(48.0, 42.0, k))), "color": INK, "align": CENTER})
+	if game_page == SORT_PAGE:
 
-	if rank.enabled() and game_page < RANK_GAMES.size():
+		for m in [false, true]:
+			var mr = sort_mode_rect(m)
+			var mw = L("매운맛") if m else L("순한맛")
+			out.append({"rect": mr.grow_individual(-18.0, -10.0, -18.0, -16.0), "text": mw, "font": JUA, "size": fit_size(JUA, mw, 46, mr.size.x - 36.0), 
+				"color": INK, "align": CENTER})
+	else:
+		out.append({"rect": Rect2(word.position.lerp(word_catch.position, k), word.size.lerp(word_catch.size, k)), "text": L("시작"), 
+			"font": JUA, "size": int(round(lerpf(48.0, 42.0, k))), "color": INK, "align": CENTER})
+
+	if game_rank_on():
 		out.append({"rect": game_rank_rect().grow_individual(-14.0, -6.0, -14.0, -10.0), "text": L("랭킹"), "font": JUA, "size": 32, "color": INK, "align": CENTER})
 	return out
 
@@ -14520,8 +15572,10 @@ func game_info_texts() -> Array:
 	var box = game_reward_rect()
 	var pay = game_reward(game_page)
 	var heading = L("보상 · %s") % spicy_name(spicy_pick) if game_page == 0 else L("보상")
+
+	if game_page != SORT_PAGE and seed_mini_x() > 1.0: heading += " · " + mini_shop_text()
 	out.append({"rect": Rect2(box.position.x + 16.0, box.position.y + 12.0, box.size.x - 32.0, 30.0), "text": heading, 
-		"font": BODY, "size": 24, "color": INK, "align": CENTER})
+		"font": BODY, "size": fit_size(BODY, heading, 24, box.size.x - 32.0), "color": INK, "align": CENTER})
 	var l1 = Rect2(box.position.x + 16.0, box.position.y + 48.0, box.size.x - 32.0, 42.0)
 	var l2 = Rect2(box.position.x + 16.0, box.position.y + 94.0, box.size.x - 32.0, 34.0)
 	out.append({"rect": l1, "text": pay[0], "font": JUA, "size": fit_size(JUA, pay[0], 32, l1.size.x), "color": GOLD.darkened(0.35), "align": CENTER})
@@ -14583,6 +15637,21 @@ func credits_rect() -> Rect2:
 	var size = Vector2(620.0, 128.0 + CREDITS.size() * 72.0 + 156.0)
 	return Rect2(Vector2(col_x() + (T.COLUMN_W - size.x) * 0.5, (view().y - size.y) * 0.5), size)
 
+
+
+func settings_closes_outside() -> bool:
+	return settings_open and confirm == "" and not lang_open and not credits_open and not rank_setup and not backup_open and not fps_menu\
+	and not rank_naming and not rank_shown()
+
+
+func can_quit() -> bool:
+	return not OS.has_feature("web") and not on_board()
+
+
+func _quit_game() -> void :
+	_save_progress()
+	_close_save()
+	get_tree().quit()
 
 func settings_plan() -> Dictionary:
 	var out = {"buzz": -1.0, "run": -1.0}
@@ -15257,6 +16326,17 @@ func _texts_now() -> Array:
 			out.append({"rect": button_rect("no").grow_individual(-16.0, -10.0, -16.0, -14.0), "text": L("취소"), "font": JUA, "size": 36, "color": INK, 
 				"align": CENTER})
 			return out
+
+		if confirm == "quit":
+			out.append({"rect": Rect2(s.position.x + 30.0, s.position.y + 56.0, s.size.x - 60.0, 60.0), "text": L("게임을 종료할까요?"), 
+				"font": JUA, "size": fit_size(JUA, L("게임을 종료할까요?"), 42, s.size.x - 60.0), "color": INK, "align": CENTER})
+			out.append({"rect": Rect2(s.position.x + 30.0, s.position.y + 136.0, s.size.x - 60.0, 40.0), "text": L("진행은 저장돼요"), 
+				"font": BODY, "size": fit_size(BODY, L("진행은 저장돼요"), 24, s.size.x - 60.0), "color": Color(INK, 0.8), "align": CENTER})
+			out.append({"rect": button_rect("yes").grow_individual(-16.0, -10.0, -16.0, -14.0), "text": L("종료"), "font": JUA, "size": 34, "color": INK, 
+				"align": CENTER})
+			out.append({"rect": button_rect("no").grow_individual(-16.0, -10.0, -16.0, -14.0), "text": L("계속하기"), "font": JUA, "size": 36, "color": INK, 
+				"align": CENTER})
+			return out
 		if confirm != "":
 			out.append({"rect": Rect2(s.position.x + 30.0, s.position.y + 56.0, s.size.x - 60.0, 60.0), "text": L(CONFIRM_HEADS.get(confirm, "판을 그만둘까요?")), 
 				"font": JUA, "size": 42, "color": INK, "align": CENTER})
@@ -15328,6 +16408,9 @@ func _texts_now() -> Array:
 				"align": CENTER})
 		out.append({"rect": button_rect("close").grow_individual(-20.0, -10.0, -20.0, -14.0), "text": L("이어 하기") if mid else L("닫기"), "font": JUA, "size": 36, "color": INK, 
 			"align": CENTER})
+		if button_rect("ask_quit").has_area():
+			out.append({"rect": button_rect("ask_quit").grow_individual(-16.0, -10.0, -16.0, -14.0), "text": L("게임 종료"), "font": JUA, 
+				"size": fit_size(JUA, L("게임 종료"), 34, 214.0), "color": INK, "align": CENTER})
 
 		if fps_menu and settings_plan().fps >= 0.0:
 			var cover = fps_list_rect()
@@ -15614,9 +16697,20 @@ func dev_lines() -> Array:
 		"[6] 고친 전 ↔ 뒤  [7] 시작 고구마 단계 +1", 
 	]
 
+
+func wake_input(event: InputEvent) -> void :
+	var press = (event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventKey) and event.pressed
+	if press or event is InputEventScreenDrag or (event is InputEventMouseMotion and event.button_mask != 0):
+		idle_t = 0.0
+		if rank.live and Engine.max_fps == fps_set and fps_want() != fps_set: _apply_fps()
+		if not screen_kept: _keep_screen(true)
+
 func _input(event: InputEvent) -> void :
 
 	var press = (event is InputEventScreenTouch or event is InputEventMouseButton or event is InputEventKey) and event.pressed
+	wake_input(event)
+
+	if sort_game != null: return
 	if held:
 		if press: _hold(false)
 		return
@@ -15759,13 +16853,13 @@ const CONFIRM_YES = {"again": "다시 하기", "home": "그만두기", "main": "
 
 const WINDOW_SOUND_BUTTONS = [
 	"settings", "close", "credits", "close_credits", "artist", "artist_ok", "license", "launch_lang", 
-	"ask_again", "ask_home", "ask_main", "ask_wipe", "no", 
+	"ask_again", "ask_home", "ask_main", "ask_wipe", "ask_quit", "no", 
 	"rank_hub", "rank_game", "rank_pause", "rank_mini", "rank_close", 
 	"rank_join", "rank_setup", "rank_setup_close", "rank_leave", "name_cancel", "join_yes", "join_no", 
-	"backup_open", "backup_close", "backup_restore", "code_tip_ok", "gift_ok", "gift_later", "bhelp_ok", "bhelp_never", "boss_rank", 
+	"backup_open", "backup_close", "backup_restore", "backup_sync", "code_tip_ok", "gift_ok", "gift_later", "bhelp_ok", "bhelp_never", "boss_rank", 
 	"pass_open", "pass_close", "pass_ok", 
 	"shop", "to_shop", "goals", "back", "market_close", 
-	"crew", "crew_close", "boost", "boost_close", "trophy", "trophy_close", "rebirth", "rebirth_close", "rebirth_no", "icon_change", "icon_pick_close", 
+	"crew", "crew_close", "boost", "boost_close", "trophy", "trophy_close", "rebirth", "rebirth_close", "rebirth_no", "icon_change", "bar_change", "rainbow_toggle", "icon_pick_close", 
 	"games", "games_close", "game_info", "game_info_close", 
 	"mini_pause", "pause_go", "pause_quit", "pause_main", "resume_go", "resume_quit", 
 	"home", "jar_close", "tower_close", "dig_close", "cling_close", 
@@ -15777,11 +16871,12 @@ func _press(id: String) -> void :
 	if game_info_shown() and id != "game_info_close": return
 	pressed_id = id
 	pressed_left = 0.12
+	if id != "crew_step" and not id.begins_with("crew_pick_"): crew_step_open = false
 	press_age[id] = 0.0
-	if id in ["start", "again", "home", "endless", "shop", "back", "goals", "to_shop", "ask_again", "ask_home", "ask_wipe", "yes", "no", "market_close", 
+	if id in ["start", "again", "home", "endless", "shop", "back", "goals", "to_shop", "ask_again", "ask_home", "ask_wipe", "ask_quit", "yes", "no", "market_close", 
 		"games", "games_close", "jar_start", "tower_start", "dig_start", "cling_start", "gazua_start", "jar_again", "tower_again", "dig_again", "cling_again", "crew", "crew_close", "boost", "boost_close", "trophy", "trophy_close", "rebirth", "rebirth_close", "rebirth_go", 
 		"rebirth_yes", "rebirth_no", "rank_hub", "rank_game", "rank_pause", "rank_mini", "rank_close", "rank_join", "rank_setup", "rank_setup_close", "rank_rename", "rank_leave", 
-		"name_cancel", "artist", "mini_pause", "pause_go", "pause_quit", "pause_main", "ask_main", "tower_look", "tower_look_back", "hub_home", "resume_go", "resume_quit", "join_yes", "join_no", 
+		"name_cancel", "artist", "mini_pause", "pause_go", "pause_quit", "pause_main", "ask_main", "tower_look", "tower_look_back", "hub_home", "hub_gazua", "sort_start", "sort_mild", "sort_hot", "resume_go", "resume_quit", "join_yes", "join_no", 
 		"pass_open", "pass_close", "pass_claim", "pass_skip", "pass_ok", "attend_go"]: screen_guard = 0.3
 
 	if id != "meet_ok" and not (id == "feed" and food >= press_cost()):
@@ -15816,6 +16911,9 @@ func _press(id: String) -> void :
 		rank_ask = false
 		if id == "join_yes": _open_name()
 	elif id == "hub_home": _go_launch()
+	elif id == "hub_gazua":
+
+		if boss_door_lock <= 0.0 and fingers_down.size() <= 1: _gazua_open(true)
 	elif id == "pass_open" or id == "pass_close":
 		pass_open = id == "pass_open"
 		pass_pick = 0
@@ -15850,6 +16948,7 @@ func _press(id: String) -> void :
 		_copy_text(Backup.shown(backup.code()))
 		code_tip_note = BACKUP_COPIED
 	elif id == "code_tip_ok": _close_code_tip()
+	elif (id == "gift_ok" or id == "gift_later") and gift_win.get("kind", "") == "patch": _patch_press(id)
 	elif id == "gift_ok":
 		if gift_win.get("kind", "") == "update" and rank != null and rank.update_url != "": _open_link(rank.update_url)
 		_close_gift()
@@ -15873,6 +16972,7 @@ func _press(id: String) -> void :
 	elif id == "ask_home": confirm = "home"
 	elif id == "ask_main": confirm = "main"
 	elif id == "ask_wipe" and title: confirm = "wipe"
+	elif id == "ask_quit" and can_quit(): confirm = "quit"
 	elif id == "no": confirm = ""
 	elif id == "yes":
 		var what = confirm
@@ -15884,6 +16984,9 @@ func _press(id: String) -> void :
 			return
 		if what == "wipe":
 			wipe_all()
+			return
+		if what == "quit":
+			_quit_game()
 			return
 		_open_settings(false)
 		if what == "again": _new_run()
@@ -15946,15 +17049,20 @@ func _press(id: String) -> void :
 	elif id == "crew": crew_open = true
 	elif id == "crew_close": crew_open = false
 	elif id.begins_with("hire_"): _hire(id.substr(5))
+	elif id == "crew_auto": _crew_auto_buy()
+	elif id == "crew_step": crew_step_open = not crew_step_open
+	elif id.begins_with("crew_pick_"): _crew_step_set(int(id.substr(10)))
 	elif id == "boost":
 		boost_open = true
 		boost_looks = false
 	elif id == "boost_close": boost_open = false
 	elif id == "btab_up" or id == "btab_looks": boost_looks = id == "btab_looks"
 
-	elif id in ["boost_x1", "boost_x10", "crew_x1", "crew_x10"]:
+	elif id in ["boost_x1", "boost_x10", "crew_x1", "crew_x10", "crew_x50"]:
 		if id.begins_with("boost"): boost_ten = id.ends_with("x10")
-		else: crew_ten = id.ends_with("x10")
+		else:
+			crew_ten = id.ends_with("x10")
+			crew_fifty = id.ends_with("x50")
 		_save_progress()
 	elif id == "hub_look":
 		look_hub = not look_hub
@@ -15970,15 +17078,25 @@ func _press(id: String) -> void :
 		seed_pick = _seed_first()
 	elif id.begins_with("seed_pick_"):
 
-		var again = seed_picked() == "icon" and id == "seed_pick_icon" and seed_n("icon") > 0
-		seed_pick = id.trim_prefix("seed_pick_")
-		if again: icon_pick_open = true
+
+		var target = id.trim_prefix("seed_pick_")
+		var again = seed_picked() == target and target in ["icon", "bar"] and seed_n(target) > 0
+		seed_pick = target
+		if again: _open_rank_pick(target)
 	elif id == "rebirth_close": rebirth_open = false
-	elif id == "icon_change": icon_pick_open = seed_n("icon") > 0
+	elif id == "icon_change": _open_rank_pick("icon")
+	elif id == "bar_change": _open_rank_pick("bar")
+	elif id == "rainbow_toggle": _rainbow_toggle()
 	elif id == "icon_pick_close": icon_pick_open = false
 	elif id.begins_with("icon_pick_"): _icon_choose(int(id.trim_prefix("icon_pick_")))
+	elif id.begins_with("bar_pick_"): _bar_choose(int(id.trim_prefix("bar_pick_")))
 	elif id == "rebirth_go":
 		if can_rebirth(): rebirth_ask = true
+		else: sound.play("hit", 1.8, -6.0)
+	elif id == "swap_go":
+		if swap_now(1) > 0:
+			sound.play("buy")
+			tip = {"text": L(SWAP_TIP) % comma(1), "age": 0.0}
 		else: sound.play("hit", 1.8, -6.0)
 	elif id == "rebirth_yes": _do_rebirth()
 	elif id == "rebirth_no": rebirth_ask = false
@@ -15995,7 +17113,13 @@ func _press(id: String) -> void :
 		if not _mini_unpark("dig"): _dig_open()
 	elif id == "cling_start":
 		if not _mini_unpark("cling"): _cling_open()
-	elif id == "gazua_start": _gazua_open()
+	elif id == "sort_start": _sort_open()
+	elif id == "sort_mild" or id == "sort_hot":
+		var cfg: = ConfigFile.new()
+		cfg.load(SortProto.BEST_FILE)
+		cfg.set_value("pref", "hot", id == "sort_hot")
+		cfg.save(SortProto.BEST_FILE)
+		_sort_open(1 if id == "sort_hot" else 0)
 	elif id == "cfrom_down": _pick_cling_from(-1)
 	elif id == "cfrom_up": _pick_cling_from(1)
 	elif id == "spicy_down": _pick_spicy(-1)
@@ -16038,11 +17162,19 @@ func tap(p: Vector2, who: int = MOUSE) -> void :
 		fps_menu = false
 		return
 
+	if crew_step_open and crew_open and title and not settings_open:
+		for b in buttons():
+			if (b.id.begins_with("crew_pick_") or b.id == "crew_step") and b.rect.has_point(p):
+				if screen_guard <= 0.0: _press(b.id)
+				return
+		crew_step_open = false
+		return
+
 	if gazua_on() and gazua != null and not settings_open and screen_guard <= 0.0 and gazua.pk_grab(p, who): return
 	var catch_first = hub_shown() and (rare_hit(p) or meteor_hit(p) >= 0 or hub_ad_hit(p))
 	var list = book_list_rect()
 	for b in buttons():
-		if catch_first and (b.id == "settings" or b.id == "hub_home"): continue
+		if catch_first and (b.id == "settings" or b.id == "hub_home" or b.id == "hub_gazua"): continue
 
 		if b.get("clip", false):
 			if not list.has_point(p) or not b.rect.has_point(p): continue
@@ -16050,9 +17182,17 @@ func tap(p: Vector2, who: int = MOUSE) -> void :
 			return
 		if b.rect.has_point(p):
 			if screen_guard <= 0.0:
+				var seeds_before: int = seeds
 				_press(b.id)
 				if b.id == "feed": feed_holds[who] = {"t": 0.0, "next": T.FEED_HOLD_WAIT}
+				elif b.id.begins_with("hire_") or b.id == "swap_go": crew_holds[who] = {"id": b.id, "t": 0.0, "next": T.CREW_HOLD_WAIT, "got": seeds - seeds_before if b.id == "swap_go" else 1}
 			return
+
+	if settings_closes_outside() and not settings_rect().has_point(p):
+		if screen_guard <= 0.0:
+			_press("close")
+			screen_guard = 0.3
+		return
 
 	if mini_paused(): return
 	if list.has_point(p):
@@ -16245,6 +17385,7 @@ func lift(who: int = MOUSE) -> void :
 		if not d.moved and d.id != "" and screen_guard <= 0.0: _press(d.id)
 	holds.erase(who)
 	feed_holds.erase(who)
+	crew_holds.erase(who)
 	rubs.erase(who)
 	if gazua != null: gazua.pk_lift(who)
 
@@ -16907,6 +18048,7 @@ func _draw_clear_burst() -> void :
 
 
 func _process(delta: float) -> void :
+	_idle_fps_step(minf(delta, 0.1))
 	_fit_notch(delta)
 
 	if title:
@@ -16915,10 +18057,12 @@ func _process(delta: float) -> void :
 
 	if sound != null: _work()
 	_feed_hold_step(minf(delta, 0.1))
+	_crew_hold_step(minf(delta, 0.1))
+
 
 	if backup.live and sound != null:
 		backup.since += delta
-		if backup.since >= Backup.EVERY: _backup_push()
+		if backup.since >= (Backup.HELD_EVERY if held else Backup.EVERY): _backup_push()
 	_juice(minf(delta, 0.1))
 	_place_name_field()
 	if not held:
@@ -16952,7 +18096,8 @@ func step(delta: float) -> void :
 	if rank.grow_time(delta):
 		_rank_grow()
 		rank.rainbow_owned = rainbow_name()
-		rank.icon_want = my_icon()
+		rank.icon_want = look_to_id(my_icon())
+		rank.bar_want = my_bar()
 		rank.retry()
 
 	if rank.live and rank.gift_time(delta): rank.check_gifts()
@@ -16987,9 +18132,11 @@ func step(delta: float) -> void :
 			if boon_tip.age >= BOON_TIP_TIME or not boon_tip_rect().has_area(): boon_tip = {}
 
 		if away_food > 0 and hub_shown() and tip.is_empty():
-			tip = {"text": NAP_TIP % [num_text(power_value("away")), big_text(away_food)] if away_nap else AWAY_TIP % big_text(away_food), "age": 0.0}
+			tip = {"text": NAP_TIP % [num_text(snappedf(away_nap_x, 0.01)), big_text(away_food)] if away_nap else AWAY_TIP % big_text(away_food), "age": 0.0}
 			away_food = 0.0
 			away_nap = false
+
+		if hub_shown() and tip.is_empty(): _swap_week_check()
 
 
 		if hub_save_left >= 0.0:
@@ -17538,8 +18685,23 @@ func boss_mult() -> float:
 	return 1.0 + boss_week_part() + gift_week_part()
 
 func boss_week_part() -> float:
-	if boss_caught <= 0 or boss_week != Rank.week_of(wall_now()): return 0.0
-	return minf(boss_caught * T.BOSS_WEEK_STEP, T.BOSS_WEEK_MOST)
+	var now_week = Rank.week_of(wall_now())
+	var own = boss_week_gain(boss_caught) if boss_week == now_week else 0.0
+	return own + boss_carry_part(now_week)
+
+
+func boss_week_gain(c: int) -> float:
+	if c <= 0: return 0.0
+	var hundred = T.BOSS_HUNDRED_BONUS if c >= T.BOSS_HUNDRED_AT else 0.0
+	return minf(c * T.BOSS_WEEK_STEP + hundred, T.BOSS_WEEK_MOST)
+
+
+func boss_carry_part(now_week: String) -> float:
+	if now_week < T.BOSS_CARRY_FROM: return 0.0
+	var c = 0
+	if boss_last_week == now_week: c = boss_last_caught
+	elif boss_week == Rank.week_of(wall_now() - 7.0 * 86400.0): c = boss_caught
+	return T.BOSS_CARRY * boss_week_gain(c)
 
 func gift_week_part() -> float:
 	if gift_week_bonus <= 0.0 or gift_week != Rank.week_of(wall_now()): return 0.0
@@ -17703,6 +18865,43 @@ func boss_give_amount(id: String) -> float:
 	if boss == null: return 0.0
 	return minf(floorf(food * (T.BOSS_GIVE_BIG if id == "boss_big" else T.BOSS_GIVE_SMALL)), boss.give_room())
 
+
+var boss_fill_sure: = 0.0
+const BOSS_FILL_LABEL = "바로 채우기"
+const BOSS_FILL_AGAIN = "한 번 더 누르기"
+const BOSS_FILL_TIP = "환생 포인트 -%s · 바로 채웠어요!"
+
+func boss_fill_cost() -> int:
+	var n = int(boss.info.get("n", 1)) if boss != null and not boss.info.is_empty() else 1
+	return T.BOSS_FILL_BASE + T.BOSS_FILL_STEP * n
+
+func boss_can_fill() -> bool:
+	return boss != null and boss.online and not boss.filling and boss.stage() == "call" and boss.give_room() >= 1.0 and seeds >= boss_fill_cost()
+
+func _boss_fill_press() -> void :
+	if not boss_can_fill():
+		boss_fill_sure = 0.0
+		if boss.online and not boss.filling: boss.look()
+		return
+	if boss_fill_sure <= 0.0:
+		boss_fill_sure = T.BOSS_FILL_SURE
+		sound.play("pick", 1.2, -8.0)
+		return
+	boss_fill_sure = 0.0
+	var cost = boss_fill_cost()
+	if boss.fill(cost):
+		seeds = maxi(0, seeds - cost)
+		_save_progress()
+
+
+func _boss_filled(cost: int, used: float) -> void :
+	if used < 1.0:
+		seeds = mini(seeds + cost, SEED_MOST)
+		_save_progress()
+		return
+	sound.play("jackpot", 1.0, -6.0)
+	tip = {"text": L(BOSS_FILL_TIP) % comma(cost), "age": 0.0}
+
 func _boss_open() -> void :
 	if boss == null: return
 	boss_open = true
@@ -17718,6 +18917,7 @@ func _boss_open() -> void :
 func _boss_close() -> void :
 	boss_open = false
 	boss_help_up = false
+	wk_pick = false
 	if rank_board in BOSS_RANK_TABS: _close_rank()
 	boss_marks.clear()
 	if boss != null:
@@ -17775,7 +18975,7 @@ func boss_moves() -> Array:
 	if not boss_going() or not hub_shown(): return []
 	var out = []
 	var low = view().y
-	var ids = ["boss_small", "boss_big", "boss_take"] if boss_open else ["feed", "crew"] + hub_row()
+	var ids = ["boss_small", "boss_big", "boss_fill", "boss_take", "boss_take_all"] if boss_open else ["feed", "crew"] + hub_row()
 	var k = boss_ui_in() if boss_open else boss_hub_in()
 	for id in ids:
 		var b = button_rect(id)
@@ -17785,10 +18985,13 @@ func boss_moves() -> Array:
 		if x.has_area(): out.append({"rect": x, "s": maxf(0.001, k), "c": x.get_center()})
 		var rk = button_rect("boss_rank")
 		if rk.has_area(): out.append({"rect": rk, "s": maxf(0.001, k), "c": rk.get_center()})
+		var wb = button_rect("boss_wkf")
+		if wb.has_area(): out.append({"rect": wb, "s": maxf(0.001, k), "c": wb.get_center()})
 	return out
 
 func _boss_press(id: String) -> void :
 	if boss == null: return
+	if id != "boss_wkf" and not id.begins_with("boss_wkf_"): wk_pick = false
 	if id == "boss_door": _boss_enter()
 	elif id == "boss_close": _boss_leave()
 	elif id == "boss_rank":
@@ -17800,11 +19003,18 @@ func _boss_press(id: String) -> void :
 			return
 		var amount = boss_give_amount(id)
 		if boss.give(amount): _boss_spent(amount)
+	elif id == "boss_fill": _boss_fill_press()
 	elif id == "boss_take": boss.claim()
+	elif id == "boss_take_all": boss.claim_all()
+	elif id == "boss_wkf": wk_pick = not wk_pick and not wk_fevers.is_empty()
+	elif id.begins_with("boss_wkf_"):
+		_wk_fever_start(int(id.substr(9)))
+		wk_pick = false
 
 
 
 func _boss_tap(p: Vector2) -> void :
+	wk_pick = false
 	var was = boss.fever_on()
 	if not boss.tap(): return
 
@@ -17833,6 +19043,7 @@ func _boss_step(delta: float) -> void :
 		if boss_open: _boss_close()
 	boss_door_lock = maxf(0.0, boss_door_lock - delta)
 	boss_poke = maxf(0.0, boss_poke - delta * 3.0)
+	boss_fill_sure = maxf(0.0, boss_fill_sure - delta) if boss_open else 0.0
 	if boss_going():
 		var was = boss_go
 		boss_go += delta
@@ -17920,7 +19131,12 @@ func _boss_seen() -> void :
 	var i = boss.info
 	if i.week != Rank.week_of(wall_now()): return
 	var caught = int(i.caught) if i.week != boss_week else maxi(boss_caught, int(i.caught))
-	if i.week == boss_week and caught == boss_caught: return
+	var last = int(i.get("last_caught", -1))
+	var last_new = last >= 0 and (boss_last_week != i.week or boss_last_caught != last)
+	if i.week == boss_week and caught == boss_caught and not last_new: return
+	if last_new:
+		boss_last_week = i.week
+		boss_last_caught = last
 	boss_week = i.week
 	boss_caught = caught
 	_save_progress()
@@ -17942,9 +19158,14 @@ func _boss_refund(amount: float) -> void :
 
 
 func _boss_prize(p: Dictionary) -> void :
-	var lumps = int(p.lumps) + add_shields(int(p.shields))
+	var lumps = float(p.lumps) + add_shields(int(p.shields))
 	var gain = _add_food(lumps * clear_food()) if lumps > 0 else 0.0
 	if p.rebirths > 0: add_rebirth_tickets(int(p.rebirths))
+	if int(p.get("fevers", 0)) > 0:
+		floats.append({"p": Vector2(col_x() + T.COLUMN_W * 0.5, T.HUD_TOP + 200.0), "text": L("주간 피버 +%d") % int(p.fevers), "age": 0.0, "gold": true})
+	if wk_fever_full:
+		wk_fever_full = false
+		floats.append({"p": Vector2(col_x() + T.COLUMN_W * 0.5, T.HUD_TOP + 230.0), "text": L("주간 피버 보관함이 꽉 차서 못 받음"), "age": 0.0, "gold": false})
 	_save_progress()
 	sound.play("jackpot", 1.0, -6.0)
 	if gain > 0.0: floats.append({"p": Vector2(col_x() + T.COLUMN_W * 0.5, T.HUD_TOP + 130.0), "text": "+%s" % big_text(gain), "age": 0.0, "gold": true, "big": true})
@@ -17953,24 +19174,194 @@ func _boss_prize(p: Dictionary) -> void :
 func _boss_clear() -> void :
 	boss_week = ""
 	boss_caught = 0
+	boss_last_week = ""
+	boss_last_caught = 0
 	boss_help_off = false
 	boss_help_up = false
+	wk_fevers = []
+	wk_on = {}
 
 func _boss_load(file: ConfigFile) -> void :
 	var w = file.get_value("boss", "week", "")
 	boss_week = w if w is String and w.length() == 10 else ""
 	boss_caught = int(minf(_count(file.get_value("boss", "caught", 0)), 9999.0)) if boss_week != "" else 0
+	var lw = file.get_value("boss", "last_week", "")
+	boss_last_week = lw if lw is String and lw.length() == 10 else ""
+	boss_last_caught = int(minf(_count(file.get_value("boss", "last_caught", 0)), 9999.0)) if boss_last_week != "" else 0
 	boss_help_off = file.get_value("boss", "help_off", false) == true
+
+	wk_fevers = []
+	var stock = file.get_value("week_fever", "stock", [])
+	if stock is Array:
+		for id in stock:
+			if id is String and T.WEEK_FEVERS.has(id) and wk_fevers.size() < T.WEEK_FEVER_MOST: wk_fevers.append(id)
+
+	wk_on = {}
+	var ids = file.get_value("week_fever", "on_ids", [])
+	var lefts = file.get_value("week_fever", "on_left", [])
+	if not (ids is Array and lefts is Array):
+		ids = []
+		lefts = []
+	if ids.is_empty():
+		var old = file.get_value("week_fever", "on", "")
+		if old is String and old != "":
+			ids = [old]
+			lefts = [file.get_value("week_fever", "left", 0.0)]
+	for i in range(mini(ids.size(), lefts.size())):
+		var id = ids[i]
+		if not (id is String and T.WEEK_FEVERS.has(id)): continue
+		var left = minf(_count(lefts[i]), float(T.WEEK_FEVERS[id].time) * float(T.WEEK_FEVER_MOST))
+		if left > 0.0: wk_on[id] = left
 
 func _boss_save(file: ConfigFile) -> void :
 	file.set_value("boss", "week", boss_week)
 	file.set_value("boss", "caught", boss_caught)
+	file.set_value("boss", "last_week", boss_last_week)
+	file.set_value("boss", "last_caught", boss_last_caught)
 	if boss_help_off: file.set_value("boss", "help_off", true)
+	file.set_value("week_fever", "stock", wk_fevers)
+	var on_ids = []
+	var on_left = []
+	for id in wk_on:
+		if wk_on[id] > 0.0:
+			on_ids.append(id)
+			on_left.append(snappedf(wk_on[id], 0.1))
+	file.set_value("week_fever", "on_ids", on_ids)
+	file.set_value("week_fever", "on_left", on_left)
+
+
+
+
+
+func boss_fever_roll(p: Dictionary) -> bool:
+	if p.is_empty(): return false
+	var key = "%s:%d:%s" % [p.week, int(p.n), rank.device() if rank != null else ""]
+	if p.get("away", false) and _unit_hash(key + ":wkf_miss") >= T.BOSS_MISS_SHARE: return false
+	if wk_fevers.size() >= T.WEEK_FEVER_MOST:
+		wk_fever_full = true
+		return false
+	var ids = T.WEEK_FEVERS.keys()
+	wk_fevers.append(ids[mini(int(_unit_hash(key + ":wkf_kind") * ids.size()), ids.size() - 1)])
+	return true
+
+
+static func _unit_hash(text: String) -> float:
+	return float(text.hash() & 16777215) / 16777216.0
+
+
+func wk_fever_value(key: String, none: float) -> float:
+	if wk_on.is_empty() or not boon_live(): return none
+	var out = none
+	for id in wk_on:
+		var f: Dictionary = T.WEEK_FEVERS[id]
+		out += float(f.get(key, none)) - none
+	return out
+
+
+
+func wk_mult(tap_side: bool) -> float:
+	if wk_on.is_empty() or not boon_live(): return 1.0
+	var out = 1.0
+	for id in wk_on:
+		var f: Dictionary = T.WEEK_FEVERS[id]
+		var k = 1.0
+		if f.has("fever"): k = hub_fever_mult()
+		else:
+			k = float(f.get("food", 1.0)) * float(f.get("both", 1.0))
+			if not tap_side: k *= float(f.get("crew", 1.0))
+		out += k - 1.0
+	return out
+
+
+func wk_left_min() -> float:
+	var out = 0.0
+	for id in wk_on:
+		if out <= 0.0 or wk_on[id] < out: out = wk_on[id]
+	return out
+
+
+func _wk_fever_start(i: int) -> void :
+	if i < 0 or i >= wk_fevers.size():
+		sound.play("hit", 1.8, -6.0)
+		return
+	var id = wk_fevers[i]
+	wk_fevers.remove_at(i)
+	wk_on[id] = float(wk_on.get(id, 0.0)) + float(T.WEEK_FEVERS[id].time)
+	var at = Vector2(col_x() + T.COLUMN_W * 0.5, 470.0)
+	_glitter(at, 26, ["ffe08a", "ffb52e", "ff9ec4", "fff3c4"])
+	floats.append({"p": at, "text": L("주간 피버! %s") % wk_fever_line(id), "age": 0.0, "gold": true, "big": true, "life": T.RARE_TEXT_TIME, "over": true})
+	sound.play("jackpot", 1.15, -4.0)
+	_buzz(40)
+	_save_progress()
+
+
+func wk_fever_line(id: String) -> String:
+	var f: Dictionary = T.WEEK_FEVERS[id]
+	if f.has("fever"): return L("피버 ×%s") % num_text(hub_fever_mult())
+	return L(f.line)
+
+
+func wk_btn_shown() -> bool:
+	return not wk_fevers.is_empty() or not wk_on.is_empty()
+
+func wk_btn_rect() -> Rect2:
+	var h = home_rect()
+	return Rect2(h.position.x, h.end.y + 10.0, h.size.x, h.size.y)
+
+
+const WK_ROW_W: = 250.0
+const WK_ROW_H: = 64.0
+func wk_fever_rect(i: int) -> Rect2:
+	var b = wk_btn_rect()
+	var top = b.end.y + (40.0 if not wk_on.is_empty() else 10.0)
+	return Rect2(b.end.x - WK_ROW_W, top + i * (WK_ROW_H + 8.0), WK_ROW_W, WK_ROW_H)
+
+
+func wk_left_rect() -> Rect2:
+	var b = wk_btn_rect()
+	return Rect2(b.position.x - 6.0, b.end.y + 4.0, b.size.x + 12.0, 30.0)
+
+
+func _draw_wk_fevers() -> void :
+	if not boss_open: return
+	var b = button_rect("boss_wkf")
+	if not b.has_area(): return
+	var on = not wk_on.is_empty()
+	var mid = b.get_center()
+	_press_base(mid)
+	_draw_bolt_mark(mid + Vector2(0.0, -3.0), 25.0, Color("e8a317") if on else INK)
+	if not wk_fevers.is_empty():
+		var dot = Vector2(b.end.x - 6.0, b.position.y + 6.0)
+		draw_circle(dot, 14.0, Color("e2483d"))
+		draw_arc(dot, 14.0, 0.0, TAU, 24, Color.WHITE, 2.5, true)
+		_btx(str(wk_fevers.size()), dot.x, dot.y + 7.0, 20, Color.WHITE, JUA, 1)
+	_base(win_base)
+	if on:
+		var lr = wk_left_rect()
+		draw_style_box(_bflat(Color("ffd75e"), 15), lr)
+		var left = boon_left_text(wk_left_min())
+		_btx(left, lr.get_center().x, lr.get_center().y + 7.0, fit_size(JUA, left, 20, lr.size.x - 8.0, 0.6), Color("8a3a0c"), JUA, 1)
+	for i in range(wk_fevers.size()):
+		var r = button_rect("boss_wkf_%d" % i)
+		if not r.has_area(): continue
+		_press_base(r.get_center())
+		var a = 1.0
+		var line = wk_fever_line(wk_fevers[i])
+		var secs = L("%d초") % int(T.WEEK_FEVERS[wk_fevers[i]].time)
+		_btx(line, r.position.x + 22.0, r.get_center().y + 8.0, fit_size(JUA, line, 24, r.size.x - 100.0, 0.6), Color(INK, a), JUA, 0)
+		_btx(secs, r.end.x - 22.0, r.get_center().y + 7.0, 20, Color(INK, 0.55 * a), BODY, 2)
+		_base(win_base)
+
+
+func _draw_bolt_mark(at: Vector2, half: float, color: Color) -> void :
+	var pts = PackedVector2Array([Vector2(0.18, -1.0), Vector2(-0.62, 0.12), Vector2(-0.06, 0.12), Vector2(-0.24, 1.0), Vector2(0.62, -0.16), Vector2(0.06, -0.16), Vector2(0.3, -1.0)])
+	for i in range(pts.size()): pts[i] = at + pts[i] * half
+	draw_colored_polygon(pts, color)
 
 
 const BOSS_HELP_HEAD = "주간 루뺘 안내"
 const BOSS_HELP_LINES = ["넣기: 고구마를 넣어 루뺘를 불러요", "잡기: 화면을 눌러 루뺘를 잡아요", "메인 화면에서 눌러도 잡기에 들어가요", 
-	"계속 누르면 피버 게이지가 차올라요", "피버 동안은 한 번이 ×5로 세어져요"]
+	"계속 누르면 피버 게이지가 차올라요", "피버 동안은 한 번이 ×3으로 세어져요"]
 const BOSS_HELP_NEVER = "다시 보지 않기"
 
 func boss_help_shown() -> bool:
@@ -18034,10 +19425,6 @@ func boss_rank_texts() -> Array:
 		{"rect": Rect2(b.position.x + 8.0, b.position.y + 33.0, b.size.x - 16.0, 40.0), "text": word, "font": JUA, "size": fit_size(JUA, word, 32, b.size.x - 16.0, 0.6), "color": INK, 
 			"align": CENTER}]
 	if rainbow_name(): out[1]["rainbow"] = true
-	if b.size.y > 100.0:
-		var mine = L("누름 %s") % big_text(boss.week_tap())
-		out.append({"rect": Rect2(b.position.x + 8.0, b.position.y + 78.0, b.size.x - 16.0, 32.0), "text": mine, "font": BODY, "size": fit_size(BODY, mine, 20, b.size.x - 16.0), 
-			"color": GOLD.darkened(0.35), "align": CENTER})
 	return out
 
 
@@ -18263,7 +19650,7 @@ func _bstrip(dy: float) -> void :
 	var last: Array
 	if n <= T.BOSS_SHIELD_AT: last = ["shield", L("%d번째 잡으면") % T.BOSS_SHIELD_AT, L("방어권 1장씩")]
 	elif n <= T.BOSS_REBIRTH_AT: last = ["rebirth_star", L("%d번째 잡으면") % T.BOSS_REBIRTH_AT, L("환생권 1장씩")]
-	else: last = ["shield", L("순위 1위"), L("방어권 1장")]
+	else: last = ["shield", L("방어권 1장씩"), L("모두")]
 	var items = [["potato", L("고구마 덩어리"), L("모두")], ["potato", L("벌이 +%d%%") % int(roundf(T.BOSS_WEEK_STEP * 100.0)), L("이번 주 내내")], 
 		["box", L("루뺘 상자"), L("방어권 · 환생권")], last]
 	for i in range(4):
@@ -18289,9 +19676,12 @@ func boss_cards(p: Dictionary) -> Array:
 	var lump = clear_food()
 
 	var what = L("덩어리") if Lang.now == "en" else L("고구마")
-	var cards = [["potato", "+%s" % big_text(p.lumps * lump), what, L("덩어리 ×%d") % p.lumps if p.lumps > 1 else L("모두")]]
+
+	var who = L("안 낀 몫 %d%%") % int(roundf(T.BOSS_MISS_SHARE * 100.0)) if p.get("away", false) else (L("덩어리 ×%d") % int(p.lumps) if p.lumps > 1 else L("모두"))
+	var cards = [["potato", "+%s" % big_text(p.lumps * lump), what, who]]
 	var now_week = p.week == Rank.week_of(wall_now())
-	cards.append(["potato", "+%d%%" % int(roundf(T.BOSS_WEEK_STEP * 100.0)), L("이번 주 고구마"), L("지금 +%d%%") % boss_bonus_pct() if now_week else L("지난 주")])
+	var step = T.BOSS_WEEK_STEP + (T.BOSS_HUNDRED_BONUS if p.n == T.BOSS_HUNDRED_AT else 0.0)
+	cards.append(["potato", "+%d%%" % int(roundf(step * 100.0)), L("이번 주 고구마"), L("지금 +%d%%") % boss_bonus_pct() if now_week else L("지난 주")])
 	var mile = p.n == T.BOSS_SHIELD_AT or p.n == T.BOSS_REBIRTH_AT
 	var from = L("%d번째 상") % p.n if mile else L("상자에서 당첨!")
 	if p.rebirths > 0: cards.append(["rebirth_star", "×%d" % p.rebirths, L("환생권"), from])
@@ -18303,8 +19693,9 @@ func boss_cards(p: Dictionary) -> Array:
 func boss_prev_hp() -> float:
 	var info = boss.info
 	if info.is_empty(): return 0.0
-	if info.hp < T.BOSS_HP_MOST: return info.hp / T.BOSS_GROW
-	return minf(T.BOSS_HP_MOST, T.BOSS_FIRST_HP * pow(T.BOSS_GROW, maxi(0, info.n - 2)))
+	var most = T.BOSS_HP_MOST_NEW if str(info.get("week", "")) >= T.BOSS_CARRY_FROM else T.BOSS_HP_MOST
+	if info.hp < most: return info.hp / T.BOSS_GROW
+	return minf(most, T.BOSS_FIRST_HP * pow(T.BOSS_GROW, maxi(0, info.n - 2)))
 
 
 func _draw_boss() -> void :
@@ -18423,6 +19814,17 @@ func _draw_boss() -> void :
 			_dst(Vector2(cx + 360.0, 440.0 + dy - ws * 0.35), 0.0, Vector2.ONE * maxf(0.01, pop))
 			_btx(word, 0.0, ws * 0.35, ws, Color("ff8a3d"), JUA, 1, int(ws * 0.18), Color.WHITE)
 			_dst(Vector2.ZERO)
+
+			if p.n == T.BOSS_HUNDRED_AT:
+				var x2 = minf(1.0, maxf(0.0, after - 0.25) / T.POP_TIME)
+				var pop2 = 1.0 + 2.70158 * pow(x2 - 1.0, 3) + 1.70158 * pow(x2 - 1.0, 2)
+				if x2 > 0.0:
+					var cheer = L("주간 루뺘를 %d번 쓰러뜨렸어요!") % T.BOSS_HUNDRED_AT
+					var more = L("이번 주 고구마 +%d%%p") % int(roundf(T.BOSS_HUNDRED_BONUS * 100.0))
+					_dst(Vector2(cx + 360.0, 548.0 + dy), 0.0, Vector2.ONE * maxf(0.01, pop2))
+					_bpill(cheer, Vector2(0.0, 0.0), fit_size(JUA, cheer, 34, 560.0), Color("ff8a3d"), Color.WHITE, Color.WHITE, JUA)
+					_bpill(more, Vector2(0.0, 66.0), fit_size(JUA, more, 26, 480.0), PAPER, INK, Color(GOLD, 0.9), JUA)
+					_dst(Vector2.ZERO)
 		var cards = boss_cards(p)
 		for i in range(cards.size()):
 			var kc = clampf((age - T.BOSS_CARDS_IN - i * T.BOSS_CARDS_GAP) / T.BOSS_CARDS_TIME, 0.0, 1.0)
@@ -18505,6 +19907,19 @@ func _draw_boss_front() -> void :
 		_bpic("potato", Vector2(mid.x - w * 0.5 - 6.0, mid.y + 32.0), 20.0, Color(1.0, 1.0, 1.0, a))
 		_btx(sub, mid.x + 10.0, mid.y + 27.0, 20, Color(INK, 0.85 * a), BODY, 1)
 		_base(win_base)
+	var fill = button_rect("boss_fill")
+	if fill.has_area():
+		var mid = fill.get_center()
+		var a = 1.0 if boss_can_fill() else 0.55
+		_press_base(mid)
+		var label = L(BOSS_FILL_AGAIN) if boss_fill_sure > 0.0 else L(BOSS_FILL_LABEL)
+		_btx(label, mid.x, mid.y - 4.0, fit_size(JUA, label, 32, fill.size.x - 32.0), Color(Color("c2410c") if boss_fill_sure > 0.0 else INK, a), JUA, 1)
+		var sub = comma(boss_fill_cost())
+		var w = BODY.get_string_size(sub, LEFT, -1, 20).x
+		_draw_seed_icon(Vector2(mid.x - w * 0.5 - 6.0, mid.y + 21.0), 22.0, a)
+		_btx(sub, mid.x + 10.0, mid.y + 27.0, 20, Color(INK, 0.85 * a), BODY, 1)
+		_base(win_base)
+	_draw_wk_fevers()
 	var take = button_rect("boss_take")
 	if take.has_area():
 		_press_base(take.get_center())
@@ -18512,15 +19927,30 @@ func _draw_boss_front() -> void :
 		var s = fit_size(JUA, label, 34, take.size.x - 40.0)
 		_btx(label, take.get_center().x, take.get_center().y + s * 0.3, s, Color(INK, 1.0 if boss.online and not boss.claiming else 0.55), JUA, 1)
 		_base(win_base)
+	var all = button_rect("boss_take_all")
+	if all.has_area():
+		var mid = all.get_center()
+		var a = 1.0 if boss.online and not boss.claiming else 0.55
+		_press_base(mid)
+		var label = L("모두 받기")
+		_btx(label, mid.x, mid.y + 6.0, fit_size(JUA, label, 32, all.size.x - 28.0), Color(INK, a), JUA, 1)
+		var sub = L("상 %d개") % boss.info.prizes.size()
+		_btx(sub, mid.x, mid.y + 34.0, fit_size(BODY, sub, 20, all.size.x - 28.0), Color(INK, 0.85 * a), BODY, 1)
+		_base(win_base)
 
 
 
 const GIFT_HEAD = "선물이 도착했어요!"
-const GIFT_NAMES = {"rebirth": "환생 1회권", "week_food": "이번 주 고구마 +%d%%", "shield": "가즈아 방어권"}
+const GIFT_NAMES = {"rebirth": "환생 1회권", "week_food": "이번 주 고구마 +%d%%", "shield": "가즈아 방어권", "lumps": "고구마 덩어리"}
 const GIFT_HINTS = {"rebirth": "레벨이 모자라도 환생 창에서 바로 환생할 수 있어요", "week_food": "다음 월요일 0시까지 고구마가 더 들어와요", 
 	"shield": "가즈아 걸기 창에서 켜 두면 잃은 판의 고구마를 돌려받아요"}
 
 const GIFT_SHIELD_LUMP = "방어권이 가득 차서 %d장은 고구마 덩어리로 받았어요"
+
+const GIFT_LUMP_FOOD = "고구마 +%s 받았어요"
+
+const FIX_LUMPS: = 60
+const FIX_GIFT_NOTE = {"note": "자동 구매 오류 사과 보상", "note_en": "Apology for the auto buy bug", "note_ja": "自動購入エラーのお詫び"}
 
 const GIFT_SEEDS_NAME = "환생 포인트 +%s"
 const GIFT_SEEDS_HINT = "환생을 다 채워서 1회권 대신 환생 포인트로 받았어요"
@@ -18543,6 +19973,13 @@ func _gift_watch() -> void :
 		gift_win = {"kind": "update"}
 		gift_age = 0.0
 		return
+
+	if live_patch.take_news():
+		gift_win = {"kind": "patch"}
+		gift_age = 0.0
+		return
+
+	if backup != null and backup.fix_state == 1: return
 	var list = rank.gifts_waiting()
 	if list.is_empty(): return
 	var g: Dictionary = list[0]
@@ -18559,6 +19996,8 @@ func _gift_watch() -> void :
 		if lumps > 0:
 			_add_food(lumps * clear_food())
 			win["lumps"] = lumps
+	elif g.kind == "lumps":
+		win["food"] = _add_food(int(g.amount) * clear_food())
 	_save_progress()
 	rank.gift_done(int(g.id))
 	gift_win = win
@@ -18587,22 +20026,33 @@ func _draw_gift() -> void :
 	var pop = lerpf(0.9, 1.0, clampf(gift_age / 0.15, 0.0, 1.0))
 	draw_style_box(boxes.popup, Rect2(r.get_center() - r.size * pop * 0.5, r.size * pop))
 	var item = gift_item_rect()
-	if gift_win.get("kind", "") == "update": return
+	if gift_win.get("kind", "") in ["update", "patch"]: return
 	draw_rect(item, Color(GOLD, 0.16))
 	var kind = gift_win.get("kind", "")
 	var mid = Vector2(item.position.x + 70.0, item.get_center().y)
 	if kind == "rebirth": _draw_seed_icon(mid, 78.0)
 	elif kind == "week_food": _draw_food_icon(mid, 78.0)
 	elif kind == "shield": _bicon("shield", mid, 70.0)
+	elif kind == "lumps": _draw_food_icon(mid, 78.0)
 
 func gift_texts() -> Array:
 	var r = gift_rect()
 	var x = r.position.x + 30.0
 	var w = r.size.x - 60.0
 	var out = []
-	var head = L(UPDATE_HEAD if gift_win.get("kind", "") == "update" else GIFT_HEAD)
-	out.append({"rect": Rect2(x, r.position.y + 36.0, w, 62.0), "text": head, "font": JUA, "size": fit_size(JUA, head, 44, w), "color": INK, "align": CENTER})
 	var kind = str(gift_win.get("kind", ""))
+	var head = L(UPDATE_HEAD if kind == "update" else (patch_head() if kind == "patch" else GIFT_HEAD))
+	out.append({"rect": Rect2(x, r.position.y + 36.0, w, 62.0), "text": head, "font": JUA, "size": fit_size(JUA, head, 44, w), "color": INK, "align": CENTER})
+	if kind == "patch":
+		var y = r.position.y + 150.0
+		for line in patch_lines():
+			out.append({"rect": Rect2(x, y, w, 44.0), "text": line, "font": BODY, "size": fit_size(BODY, line, 28, w, 0.6), "color": INK, "align": CENTER})
+			y += 52.0
+		for b in patch_buttons():
+			var word = L(b.word)
+			var br = b.rect.grow_individual(-14.0, -8.0, -14.0, -12.0)
+			out.append({"rect": br, "text": word, "font": JUA, "size": fit_size(JUA, word, 34, br.size.x), "color": INK, "align": CENTER})
+		return out
 	if kind == "update":
 		var y = r.position.y + 130.0
 		for line in update_lines():
@@ -18624,6 +20074,7 @@ func gift_texts() -> Array:
 	var hint = L(GIFT_HINTS.get(kind, ""))
 	if int(gift_win.get("lumps", 0)) > 0: hint = L(GIFT_SHIELD_LUMP) % int(gift_win.lumps)
 	if int(gift_win.get("seeds", 0)) > 0: hint = L(GIFT_SEEDS_HINT)
+	if float(gift_win.get("food", 0.0)) > 0.0: hint = L(GIFT_LUMP_FOOD) % big_text(float(gift_win.food))
 	if hint != "": out.append({"rect": Rect2(x, r.position.y + 300.0, w, 36.0), "text": hint, "font": BODY, "size": fit_size(BODY, hint, 23, w), "color": Color(INK, 0.7), "align": CENTER})
 	out.append({"rect": gift_ok_rect().grow_individual(-14.0, -8.0, -14.0, -12.0), "text": L("확인"), "font": JUA, "size": 36, "color": INK, "align": CENTER})
 	return out
@@ -18648,6 +20099,60 @@ func update_button_rect(later: bool) -> Rect2:
 	var r = gift_rect()
 	if rank == null or rank.update_url == "": return Rect2() if later else gift_ok_rect()
 	return Rect2(r.get_center().x + (-260.0 if later else 10.0), r.end.y - 116.0, 250.0, 84.0)
+
+
+
+const PATCH_HEAD = "업데이트가 있어요!"
+const PATCH_DONE_HEAD = "업데이트를 받았어요!"
+const PATCH_FAIL_HEAD = "업데이트를 못 받았어요"
+
+func patch_head() -> String:
+	match live_patch.state:
+		"done": return PATCH_DONE_HEAD
+		"failed": return PATCH_FAIL_HEAD
+	return PATCH_HEAD
+
+func patch_lines() -> Array:
+	match live_patch.state:
+		"getting": return [L("받는 중… %d%%") % live_patch.percent()]
+		"done": return [L("게임을 다시 켜는 중…")] if live_patch.pc() else [L("게임이 닫혀요"), L("다시 켜면 새 버전으로 시작해요")]
+		"failed": return [L("인터넷을 확인해 주세요"), L("다음에 켤 때 다시 받아요")]
+	if live_patch.pc(): return [L("누르면 바로 받고 게임이 다시 켜져요"), L("진행은 그대로 남아요")]
+	return [L("받은 뒤 게임이 닫혀요"), L("다시 켜면 새 버전으로 시작해요"), L("진행은 그대로 남아요")]
+
+
+func patch_buttons() -> Array:
+	var r = gift_rect()
+	match live_patch.state:
+		"": return [{"id": "gift_later", "word": "나중에", "rect": Rect2(r.get_center().x - 260.0, r.end.y - 116.0, 250.0, 84.0), "frame": "button"}, 
+			{"id": "gift_ok", "word": "업데이트", "rect": Rect2(r.get_center().x + 10.0, r.end.y - 116.0, 250.0, 84.0), "frame": "button_primary"}]
+		"done": return [] if live_patch.pc() else [{"id": "gift_ok", "word": "닫기", "rect": gift_ok_rect(), "frame": "button_primary"}]
+		"failed": return [{"id": "gift_ok", "word": "확인", "rect": gift_ok_rect(), "frame": "button_primary"}]
+	return []
+
+
+func _patch_press(id: String) -> void :
+	match live_patch.state:
+		"":
+			if id == "gift_later": _close_gift()
+			else: live_patch.fetch()
+		"done": if not live_patch.pc(): _patch_quit()
+		"failed":
+			live_patch.reset()
+			_close_gift()
+
+
+func _patch_step() -> void :
+	if gift_win.get("kind", "") != "patch" or live_patch.state != "done" or not live_patch.pc() or not live_patch.live(): return
+	if gift_win.get("restart", false): _patch_quit()
+	else: gift_win["restart"] = true
+
+
+func _patch_quit() -> void :
+	_save_progress()
+	_close_save()
+	if live_patch.pc(): OS.set_restart_on_exit(true)
+	get_tree().quit()
 
 
 func _open_link(url: String) -> void :
@@ -19667,6 +21172,7 @@ func _fx(delta: float) -> void :
 	_code_tip_watch(delta)
 	if code_tip_shown(): code_tip_age += delta
 	_gift_watch()
+	_patch_step()
 	if gift_shown(): gift_age += delta
 	if boss_help_shown(): boss_help_age += delta
 	_boss_step(delta)
@@ -19711,12 +21217,24 @@ func _fx(delta: float) -> void :
 		if s.has("spin"): s.turn += s.spin * delta
 	sparks = sparks.filter( func(s): return s.age < s.life)
 
-	if sparks.size() > T.SPARKS_MOST: sparks = sparks.slice(sparks.size() - T.SPARKS_MOST)
+	_spark_trim()
 	var taps_up = 0
 	for i in range(floats.size() - 1, -1, -1):
 		if not floats[i].get("tap", false): continue
 		taps_up += 1
 		if taps_up > T.TAP_FLOATS_MOST: floats.remove_at(i)
+
+
+func _spark_trim() -> void :
+	var over = sparks.size() - T.SPARKS_MOST
+	if over <= 0: return
+	var kept: Array = []
+	for s in sparks:
+		if over > 0 and s.get("shape", "") != "potato":
+			over -= 1
+			continue
+		kept.append(s)
+	sparks = kept
 
 
 
@@ -19791,7 +21309,7 @@ func window_key() -> String:
 
 	if rank_shown(): return "rank"
 	if settings_open and lang_open: return "lang"
-	if settings_open: return "credits" if credits_open else ("rank_setup" if rank_setup else ("backup" if backup_open else "settings")) + confirm
+	if settings_open: return "credits" if credits_open else ("rank_setup" if rank_setup else (("backup_pick" if not sync_pick.is_empty() else "backup") if backup_open else "settings")) + confirm
 	if not offer.is_empty(): return "offer"
 
 	if dex_open: return "trophy" if dex_hub else "goals"
@@ -19998,7 +21516,7 @@ func _draw() -> void :
 
 	var over_hub = hub_shown()
 	for f in floats:
-		if not (over_hub and f.get("over", false)): _draw_float(f)
+		if not (over_hub and f.get("over", false)) and not f.get("crew", false): _draw_float(f)
 	if clear_age() >= 0.0: _draw_clear_burst()
 	if not title:
 		if not market_open: _draw_hud()
@@ -20163,7 +21681,9 @@ func _draw() -> void :
 			_dim()
 			if backup_open and confirm == "":
 				draw_style_box(boxes.popup, backup_rect())
-				_draw_soft(backup_code_rect(), SOFT_TILE)
+				if sync_pick.is_empty(): _draw_soft(backup_code_rect(), SOFT_TILE)
+				else:
+					for i in 2: _draw_soft(sync_card_rect(i), SOFT_TILE)
 			else: draw_style_box(boxes.popup, rank_setup_rect() if rank_setup and confirm == "" else settings_rect())
 			for bar in sliders(): _draw_slider(bar)
 	elif over or cleared:
@@ -20195,8 +21715,11 @@ func _draw() -> void :
 	var drawn_buttons = game_buttons() if game_info_shown() else buttons()
 	if games_shown() and not games_covered(): drawn_buttons = drawn_buttons + game_ghost_buttons()
 	var fps_cover = fps_list_rect() if settings_open and fps_menu and settings_plan().fps >= 0.0 else Rect2()
+	var step_cover = crew_step_cover() if crew_open and title and crew_auto_shown() and crew_step_open else Rect2()
 	for b in drawn_buttons:
 		if b.frame == "" or (shot_bare and b.id in SHOT_BARE_IDS): continue
+
+		if step_cover.has_area() and b.id == "crew_pick_%d" % CREW_STEPS[0]: draw_style_box(boxes.popup, step_cover)
 
 		if fps_cover.has_area():
 			if not b.id.begins_with("fps_") and b.rect.intersects(fps_cover): continue
@@ -20248,6 +21771,9 @@ func _draw() -> void :
 	if hub_shown() and button_rect("hub_home").has_area():
 		_press_base(button_rect("hub_home").get_center())
 		_draw_house(button_rect("hub_home").get_center() + Vector2(0.0, -2.0), 25.0, INK)
+	if hub_shown() and button_rect("hub_gazua").has_area():
+		_press_base(button_rect("hub_gazua").get_center())
+		_draw_gazua_mark(button_rect("hub_gazua").get_center() + Vector2(0.0, -4.0), 31.0, INK)
 	_base(win_base)
 
 	if hub_shown() and boss != null: _draw_boss_front()
@@ -20259,6 +21785,13 @@ func _draw() -> void :
 			var buy = crew_buy(i)
 			_press_base(buy.get_center())
 			_draw_food_icon(Vector2(buy.position.x + 40.0, buy.get_center().y - 2.0), 40.0)
+		if crew_auto_shown():
+
+			var s = crew_step_rect()
+			_press_base(s.get_center())
+			var tip = Vector2(s.end.x - 28.0, s.get_center().y - 3.0)
+			var d = 1.0 if crew_step_open else -1.0
+			draw_colored_polygon(PackedVector2Array([tip + Vector2(-9.0, -5.0 * d), tip + Vector2(9.0, -5.0 * d), tip + Vector2(0.0, 7.0 * d)]), Color(INK, 0.8))
 		_base(win_base)
 
 	if boost_open and title and not settings_open and boost_looks:
@@ -20477,6 +22010,10 @@ func _draw() -> void :
 	if over_hub:
 		for f in floats:
 			if f.get("over", false): _draw_float(f)
+
+	if crew_open and title and not settings_open:
+		for f in floats:
+			if f.get("crew", false): _draw_auto_note(f)
 
 	if not crew_cheer.is_empty() and crew_open and title and not settings_open:
 		var row = crew_row(T.WORKERS.keys().find(crew_cheer.id))
@@ -20880,12 +22417,36 @@ func gear_rect() -> Rect2:
 	return Rect2(col_x() + T.COLUMN_W - 104.0, T.HUD_TOP, 84.0, 84.0)
 
 
-const TIP_DOWN: = 106.0
+const TIP_DOWN: = 200.0
 
 
 func home_rect() -> Rect2:
 	var g = gear_rect()
 	return Rect2(g.position.x, g.end.y + 10.0, g.size.x, g.size.y)
+
+
+func gazua_hub_rect() -> Rect2:
+	var h = home_rect()
+	return Rect2(h.position.x, h.end.y + 10.0, h.size.x, h.size.y)
+
+
+func _draw_gazua_mark(at: Vector2, half: float, color: Color) -> void :
+	draw_set_transform_matrix(draw_base * Transform2D(0.6, at))
+
+	var body = PackedVector2Array()
+	for i in range(28):
+		var t = TAU * i / 28.0
+		var y = - cos(t) * half * 0.78
+		var w = sin(t) * half * 0.42 * (1.0 - 0.18 * maxf(0.0, - cos(t)))
+		body.append(Vector2(w, y - half * 0.12))
+	draw_colored_polygon(body, color)
+
+	draw_colored_polygon(PackedVector2Array([Vector2( - half * 0.34, half * 0.2), Vector2( - half * 0.62, half * 0.72), Vector2( - half * 0.16, half * 0.52)]), color)
+	draw_colored_polygon(PackedVector2Array([Vector2(half * 0.34, half * 0.2), Vector2(half * 0.62, half * 0.72), Vector2(half * 0.16, half * 0.52)]), color)
+	draw_colored_polygon(PackedVector2Array([Vector2( - half * 0.2, half * 0.74), Vector2(0.0, half * 1.12), Vector2(half * 0.2, half * 0.74)]), color)
+
+	draw_circle(Vector2(0.0, - half * 0.22), half * 0.17, Color("f3d9a6"), true, -1.0, true)
+	draw_set_transform_matrix(draw_base)
 
 
 func _draw_house(at: Vector2, half: float, color: Color) -> void :
@@ -20918,7 +22479,7 @@ func _launch_out_step(delta: float) -> void :
 const HUB_RECORD_FONT: = 22
 func hub_record_rect() -> Rect2:
 	var mid = col_x() + T.COLUMN_W * 0.5
-	var half = minf(mid - rank_hub_rect().end.x, home_rect().position.x - mid) - 8.0
+	var half = minf(mid - rank_hub_rect().end.x, gazua_hub_rect().position.x - mid) - 8.0
 	return Rect2(mid - half, rate_rect().end.y, half * 2.0, 28.0 if pass_bonus_pct() > 0.0 or boss_mult() > 1.0 else 0.0)
 
 
@@ -21078,7 +22639,7 @@ func launch_moves() -> Array:
 	out.append({"rect": (lv_rect().merge(look_bar_rect()) if look_bar_rect().has_area() else lv_rect()).grow(8.0), "s": maxf(0.001, launch_part(LAUNCH_LV_AT))})
 
 	var tags = boon_tags()
-	var foot_y = maxf(home_rect().end.y, hub_fever_band_rect().end.y if tags.is_empty() else tags[-1].rect.end.y)
+	var foot_y = maxf(gazua_hub_rect().end.y, hub_fever_band_rect().end.y if tags.is_empty() else tags[-1].rect.end.y)
 
 	var door = button_rect("boss_door")
 	if door.has_area():
@@ -21241,8 +22802,9 @@ func jar_end_lines() -> Array:
 	var line = "왕 루뺘를 %d마리 만들었어요" % jar.kings if jar.kings > 0 else "%d / %d단계까지 합쳤어요" % [jar.best + 1, T.JAR_LADDER.size()]
 	if jar.baskets > 0: line = "왕 %d마리 · 바구니 %d개 만들었어요" % [jar.kings, jar.baskets]
 	out.append([line, BODY, 30, LOGO_PINK if jar.kings > 0 else INK, 46.0])
-	if jar.steps > 0: out.append(["점수 고비 %d번 · 덤 +%s" % [jar.steps, big_text(unit_value(jar.bonus, mini_cut()))], BODY, 26, INK, 42.0])
+	if jar.steps > 0: out.append(["점수 고비 %d번 · 덤 +%s" % [jar.steps, big_text(unit_value(jar.bonus, mini_cut("jar")))], BODY, 26, INK, 42.0])
 	out.append_array(_end_pass_lines())
+	out.append_array(_end_shop_lines(jar_got))
 	if jar_got > 0: out.append(["고구마 +%s" % big_text(jar_got * count_k(jar.end)), JUA, 44, GOLD.darkened(0.25), 60.0])
 	return out
 
@@ -21386,6 +22948,7 @@ func tower_end_lines() -> Array:
 	out.append([line, BODY, 28, LOGO_PINK if won else Color(INK, 0.8), 44.0])
 	out.append(["딱 맞음 %s번" % comma(t.perfects), BODY, 28, Color(INK, 0.8), 44.0])
 	out.append_array(_end_pass_lines())
+	out.append_array(_end_shop_lines(tower_got))
 	if tower_got > 0: out.append(["고구마 +%s" % big_text(tower_got * count_k(maxf(0.0, tower_end_age()))), JUA, 44, GOLD.darkened(0.25), 60.0])
 	return out
 
@@ -21670,7 +23233,7 @@ func _draw_games_back() -> void :
 
 
 
-const PREVIEW_IDS = ["catch", "jar", "tower", "dig", "cling", "gazua"]
+const PREVIEW_IDS = ["catch", "jar", "tower", "dig", "cling", "sort"]
 const PREVIEW_N: = 3
 const PREVIEW_HOLD: = 3.2
 const PREVIEW_FADE: = 0.8

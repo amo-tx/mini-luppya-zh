@@ -9,8 +9,8 @@ extends Node
 const SERVER = "https://mini-luppya-rank.febrero0713.workers.dev"
 const FILE = "user://rank.json"
 const BOARD_FILE = "user://rank_board.json"
-const BOARDS = ["grow", "catch", "jar", "tower", "dig", "cling", "gazua"]
-const BOARD_NAMES = {"grow": "키우기", "catch": "잡아라", "jar": "합쳐라", "tower": "쌓아라", "dig": "내려가", "cling": "먹어라", "gazua": "가즈아"}
+const BOARDS = ["grow", "catch", "jar", "tower", "dig", "cling", "gazua", "sort"]
+const BOARD_NAMES = {"grow": "키우기", "catch": "잡아라", "jar": "합쳐라", "tower": "쌓아라", "dig": "내려가", "cling": "먹어라", "gazua": "가즈아", "sort": "나눠라"}
 
 const GROW_STEP = 1000000
 
@@ -24,7 +24,10 @@ var update_note: Dictionary = {}
 
 const ENDING_BASE = 1000000000
 const ENDING_STEP = 1000000
+
+const GROW_TOP = ENDING_BASE + 300 * ENDING_STEP - 1
 const TOWER_STEP = 1000000
+const SORT_COMBO_DIV = 1000000.0
 
 const PAGE = 100
 const NAME_MIN = 2
@@ -85,8 +88,12 @@ var open_key: = ""
 var rainbow_owned: = false
 
 
-const ICON_MOST = 35
+const ICON_MOST = 40
 var icon_want: = -1
+
+
+const BAR_MOST = 3
+var bar_want: = 0
 
 var pages: Dictionary = {}
 var _paging: Dictionary = {}
@@ -148,6 +155,7 @@ static func _clean(raw: Dictionary) -> Dictionary:
 	if raw.get("grow_week", null) is String: out.grow_week = raw.grow_week
 	if raw.get("rainbow", null) is bool: out.rainbow = raw.rainbow
 	if icon_of(raw.get("icon", null)) >= 0: out.icon = icon_of(raw.icon)
+	if bar_of(raw.get("bar", null)) > 0: out.bar = bar_of(raw.bar)
 	var best = {}
 	var waiting = {}
 	if raw.get("best", null) is Dictionary:
@@ -269,6 +277,7 @@ func adopt(row) -> bool:
 	fetch_me()
 	send_rainbow()
 	send_icon()
+	send_bar()
 	return true
 
 func set_auto(on: bool) -> void :
@@ -289,6 +298,7 @@ static func score_of(kind: String, info: Dictionary) -> float:
 		"tower": return float(info.get("floor", 0)) * TOWER_STEP + float(info.get("perfect", 0))
 		"dig": return float(info.get("score", 0))
 		"cling": return float(info.get("score", 0))
+		"sort": return float(info.get("score", 0)) + float(info.get("combo", 0)) / SORT_COMBO_DIV
 
 		"gazua": return floorf(float(info.get("profit", 0.0)))
 	return 0.0
@@ -416,20 +426,24 @@ func retry() -> void :
 	send_runs()
 	send_rainbow()
 	send_icon()
+	send_bar()
+
 
 
 func send_rainbow() -> void :
-	if not rainbow_owned or not joined() or bool(data.get("rainbow", false)) or _paging.has("rainbow"): return
+	if not joined() or bool(data.get("rainbow", false)) == rainbow_owned or _paging.has("rainbow"): return
 	_paging["rainbow"] = true
-	_send("POST", "/rainbow", {"device": device()}, func(status: int, _body: Dictionary):
+	var sending = rainbow_owned
+	_send("POST", "/rainbow", {"device": device(), "on": sending}, func(status: int, _body: Dictionary):
 		_paging.erase("rainbow")
 		if status != 200: return
-		data.rainbow = true
-		save_file())
+		data.rainbow = sending
+		save_file()
+		send_rainbow())
 
 
 func send_icon() -> void :
-	if icon_want < 0 or not joined() or int(data.get("icon", -1)) == icon_want or _paging.has("icon"): return
+	if not joined() or int(data.get("icon", -1)) == icon_want or _paging.has("icon"): return
 	_paging["icon"] = true
 	var sending = icon_want
 	_send("POST", "/icon", {"device": device(), "icon": sending}, func(status: int, _body: Dictionary):
@@ -438,6 +452,24 @@ func send_icon() -> void :
 		data.icon = sending
 		save_file()
 		send_icon())
+
+
+func send_bar() -> void :
+	if not joined() or int(data.get("bar", 0)) == bar_want or _paging.has("bar"): return
+	_paging["bar"] = true
+	var sending = bar_want
+	_send("POST", "/bar", {"device": device(), "bar": sending}, func(status: int, _body: Dictionary):
+		_paging.erase("bar")
+		if status != 200: return
+		data.bar = sending
+		save_file()
+		send_bar())
+
+
+static func bar_of(x) -> int:
+	if not (x is float or x is int) or not is_finite(float(x)): return 0
+	var n = int(x)
+	return n if n >= 0 and n <= BAR_MOST else 0
 
 
 static func icon_of(x) -> int:
@@ -647,13 +679,16 @@ func fetch_me(done: Callable = Callable()) -> void :
 				if row is Dictionary: best[kind] = float(row.get("score", 0.0))
 			data.best = best
 			data["me"] = _clean_me(body.best)
-			if body.get("rainbow", false) == true: data.rainbow = true
+			if body.get("rainbow", null) is bool: data.rainbow = body.rainbow
 
 			if body.has("icon"):
 				data.icon = icon_of(body.icon)
+			if body.has("bar"):
+				data.bar = bar_of(body.bar)
 			save_file()
 			send_rainbow()
 			send_icon()
+			send_bar()
 		if done.is_valid(): done.call(ok))
 
 
@@ -750,14 +785,30 @@ var clock_gap: = 0.0
 var clock_known: = false
 var clock_asked: = -1.0
 
+const FOCUS_GAP = 60.0
+const CLOCK_DRIFT = 2.0
+var clock_at: = -1000000000.0
+var clock_base: = 0.0
+
+func _ticks() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
 func check_time() -> void :
-	clock_asked = Time.get_ticks_msec() / 1000.0
+	clock_asked = _ticks()
 	_send("GET", "/time", {}, func(status: int, body: Dictionary):
 		clock_asked = -1.0
 		var now = body.get("now")
 		if status != 200 or not (now is float or now is int) or float(now) <= 0.0: return
 		clock_gap = float(now) / 1000.0 - Time.get_unix_time_from_system()
-		clock_known = true)
+		clock_known = true
+		clock_at = _ticks()
+		clock_base = Time.get_unix_time_from_system() - clock_at)
+
+
+func clock_stale() -> bool:
+	if clock_asked >= 0.0: return false
+	if not clock_known or _ticks() - clock_at >= FOCUS_GAP: return true
+	return absf(Time.get_unix_time_from_system() - _ticks() - clock_base) > CLOCK_DRIFT
 
 
 func clock_waiting() -> bool:
@@ -781,12 +832,13 @@ func check_version() -> void :
 
 
 
-const GIFT_KINDS = ["rebirth", "week_food", "shield"]
+const GIFT_KINDS = ["rebirth", "week_food", "shield", "lumps"]
 var _gifts_busy: = false
 
 
 const GIFT_EVERY = 300.0
 var gift_since: = 0.0
+var gifts_at: = -1000000000.0
 
 
 func gift_time(delta: float) -> bool:
@@ -798,6 +850,7 @@ func gift_time(delta: float) -> bool:
 func check_gifts() -> void :
 	if _gifts_busy or not enabled(): return
 	_gifts_busy = true
+	gifts_at = _ticks()
 	_send("GET", "/gifts?device=" + device() + "&ver=" + VERSION, {}, func(status: int, body: Dictionary):
 		var list = body.get("gifts")
 		if status != 200 or not (list is Array):

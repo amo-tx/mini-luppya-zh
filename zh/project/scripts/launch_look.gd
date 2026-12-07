@@ -77,8 +77,8 @@ const POKE_HIGH: = 46.0
 
 
 
-const DOOR_TAPS: = 20
-const DOOR_TAPS_AGAIN: = 10
+const DOOR_TAPS: = 1
+const DOOR_TAPS_AGAIN: = 1
 const LIFT_TIME: = 0.35
 
 const LIFT_CLEAR: = 0.08

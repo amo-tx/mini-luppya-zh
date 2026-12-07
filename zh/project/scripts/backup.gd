@@ -9,6 +9,8 @@ const Rank = preload("res://scripts/rank.gd")
 const FILE = "user://backup.json"
 const EVERY = 300.0
 
+const HELD_EVERY = 1800.0
+
 const GAP = 30.0
 const CODE_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 const CODE_LENGTH = 12
@@ -24,6 +26,9 @@ var data: Dictionary = {}
 
 var since: = EVERY
 var busy: = false
+
+
+var fix_state: = 0
 
 func enabled() -> bool:
 	return fake.is_valid() or (live and server != "")
@@ -41,6 +46,9 @@ func load_file() -> void :
 	var code = str(parsed.get("code", ""))
 	if valid_code(code): data.code = code
 	if parsed.get("sent", null) is String: data.sent = parsed.sent
+	if parsed.get("fixed", null) is float or parsed.get("fixed", null) is int: data.fixed = int(parsed.fixed)
+	var peer = str(parsed.get("peer", ""))
+	if valid_code(peer): data.peer = peer
 
 func save_file() -> void :
 	if path == "": return
@@ -90,7 +98,7 @@ func push(save: String, rank_device: String, force: bool = false, done: Callable
 	since = 0.0
 	var key = save.sha256_text()
 	var same = code() != "" and key == str(data.get("sent", ""))
-	if not enabled() or busy or save == "" or (same and not force):
+	if not enabled() or busy or fix_state == 1 or save == "" or (same and not force):
 		if done.is_valid(): done.call(200 if code() != "" else 0, {})
 		return
 	busy = true
@@ -116,6 +124,61 @@ func restore(c: String, done: Callable) -> void :
 			data.sent = str(body.save).sha256_text()
 			save_file()
 		done.call(status if ok or status != 200 else 0, body))
+
+
+func peer() -> String:
+	return str(data.get("peer", ""))
+
+
+
+func peek(c: String, done: Callable) -> void :
+	if not enabled() or busy:
+		done.call(0, {})
+		return
+	busy = true
+	_send("/restore", {"code": c, "locker": locker()}, func(status: int, body: Dictionary):
+		busy = false
+		var ok = status == 200 and body.get("save", null) is String and valid_code(str(body.get("code", "")))
+		if ok:
+			data.code = str(body.code)
+			data.peer = c
+			data.erase("sent")
+			save_file()
+		done.call(status if ok or status != 200 else 0, body))
+
+
+
+
+func ask_fix(done: Callable) -> void :
+	if not enabled() or str(data.get("locker", "")).length() != 32:
+		fix_state = 2
+		done.call("", 0)
+		return
+	fix_state = 1
+	_send("/fix", {"locker": locker()}, func(status: int, body: Dictionary):
+		fix_state = 2
+		var save = body.get("save", null)
+		if status != 200 or not save is String or save == "":
+			done.call("", 0)
+			return
+		var id = int(body.get("id", 0)) if (body.get("id", null) is float or body.get("id", null) is int) else 0
+		if data.has("fixed") and int(data.fixed) == id:
+			fix_done()
+			done.call("", 0)
+			return
+		done.call(save, id))
+
+
+func applied(id: int) -> void :
+	data.fixed = id
+	data.erase("sent")
+	save_file()
+	fix_done()
+
+
+func fix_done() -> void :
+	if not enabled(): return
+	_send("/fix_done", {"locker": locker()}, func(_status: int, _body: Dictionary): pass)
 
 func _send(route: String, body: Dictionary, done: Callable) -> void :
 	if route == "/backup": body = Rank.tagged(body)
