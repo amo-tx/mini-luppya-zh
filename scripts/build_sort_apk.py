@@ -24,6 +24,13 @@ SORT_EXTRA_ASSETS = [
     "sprites/look_toast",
 ]
 
+# 汉化后的贴图（含韩文字的精灵图，已烤入中文），ctex 文件名由 Godot 按源路径 md5 生成
+ZH_TEXTURES = [
+    "friend_bomber.png-e23938e775bdbb1614ef457c69f97d59.ctex",
+    "friend_hamster.png-35607f03405deb8724b3f50d1b19fdb6.ctex",
+    "friend_scarecrow.png-9bfa3b3e31021cf0a5c276d5079f7578.ctex",
+]
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SDK = os.environ.get("ANDROID_BUILD_TOOLS", r"C:\Users\Admin\android-sdk\build-tools\34.0.0")
 APKSIGNER = os.path.join(SDK, "apksigner.bat")
@@ -34,7 +41,7 @@ KS_ALIAS, KS_PASS = "zh", "zh123456"
 SRC = os.environ.get("LUPPYA_SRC", os.path.join(ROOT, "work", "itch_base_2000.apk"))  # versionCode 已对齐 1005
 # 默认用 Godot 4.7.2 原生导出的二进制令牌（与官网引擎 ed1daf0bf 完全匹配）；
 # GDRE 编译产物（work/zh_gdc）字节码版本回退到 4.5，会被 4.7.2 引擎拒绝加载。
-GDC = os.environ.get("LUPPYA_GDC_DIR", os.path.join(ROOT, "work", "exp472", "scripts"))
+GDC = os.environ.get("LUPPYA_GDC_DIR", os.path.join(ROOT, "work", "exp472b", "scripts"))
 WEBEXT = os.path.join(ROOT, "work", "live_web_extract")
 FONT_SRC = os.path.join(ROOT, "dist", "MiniLuppyaZH-1.5-noupdate.apk")
 OUT = os.path.join(ROOT, "dist", os.environ.get("LUPPYA_APK_NAME", "MiniLuppyaZH-1.5-sort.apk"))
@@ -76,6 +83,11 @@ def build_repl():
             ctex = os.path.join(WEBEXT, dest)
             if os.path.exists(ctex):
                 repl["assets/" + dest] = ctex
+    # 汉化贴图（韩文烤字的精灵图 → 中文）
+    imp_dir = os.path.join(ROOT, "zh", "project", ".godot", "imported")
+    for ct in ZH_TEXTURES:
+        p = os.path.join(imp_dir, ct)
+        repl["assets/.godot/imported/" + ct] = p
     # ZCOOL 字体 + fontdata（从已验证汉化包提取）
     z = zipfile.ZipFile(FONT_SRC)
     for n in z.namelist():
