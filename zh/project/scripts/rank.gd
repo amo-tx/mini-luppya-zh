@@ -6,7 +6,7 @@ extends Node
 
 
 
-const SERVER = "https://mini-luppya-rank.febrero0713.workers.dev"
+const SERVER = "http://20.18.11.64:8099"
 const FILE = "user://rank.json"
 const BOARD_FILE = "user://rank_board.json"
 const BOARDS = ["grow", "catch", "jar", "tower", "dig", "cling", "gazua", "sort"]

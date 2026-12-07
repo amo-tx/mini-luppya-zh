@@ -15,6 +15,7 @@ import os, sys, glob, zipfile, subprocess, tempfile, re
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sparsepck import patch as patch_sparse, apk_to_sparse_path
+from dex_immersive import Dex, find as find_immersive, patch as patch_immersive
 
 # sort 小游戏专用贴图（相对 res://assets 的路径，无扩展名）
 SORT_EXTRA_ASSETS = [
@@ -90,6 +91,21 @@ def build_repl():
     return repl
 
 
+def patch_classes_dex(z):
+    """把 Godot.enableImmersiveMode 里隐藏系统栏的分支改成 goto，
+    让状态栏（时间/电量/信号）始终可见，不被游戏全屏遮挡。"""
+    data = z.read("classes.dex")
+    dex = Dex(data)
+    found = list(find_immersive(dex))
+    assert found, "dex 里找不到 enableImmersiveMode"
+    for code_off, _sig in found:
+        patched, hits = patch_immersive(data, code_off)
+        if patched:
+            print("status bar patch: code_off=%#x hits=%s" % (code_off, hits))
+            return patched
+    raise SystemExit("状态栏补丁失败：if-eqz 候选不唯一")
+
+
 def main():
     repl = build_repl()
     print("注入 %d 文件（%d gdc）" % (len(repl), len([k for k in repl if k.endswith('.gdc')])))
@@ -102,6 +118,7 @@ def main():
     # 不更新清单会导致读到的脚本被截断（tokenizer 解压/长度错误 → 启动崩溃）
     with zipfile.ZipFile(SRC) as _z:
         sparse_src = _z.read("assets/assets.sparsepck")
+        dex_patched = patch_classes_dex(_z)
     updates = {}
     for n, p in repl.items():
         with open(p, "rb") as f:
@@ -119,6 +136,13 @@ def main():
                 zi = zipfile.ZipInfo(n, date_time=it.date_time)
                 zi.compress_type = zipfile.ZIP_DEFLATED
                 zout.writestr(zi, new_sparse)
+                continue
+            if n == "classes.dex":
+                zi = zipfile.ZipInfo(n, date_time=it.date_time)
+                zi.compress_type = it.compress_type
+                zi.external_attr = it.external_attr
+                zout.writestr(zi, dex_patched)
+                injected.add(n)
                 continue
             if n in repl:
                 data = open(repl[n], "rb").read()
