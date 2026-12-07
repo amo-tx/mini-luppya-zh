@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GDRE = os.path.join(ROOT, "tools", "gdre", "gdre_tools.exe")
 SRC = os.path.join(ROOT, "work", "live_web_index.pck")
 OUT = os.path.join(ROOT, "work", "index_sort.pck")
-GDC = os.path.join(ROOT, "work", "zh_gdc")
+GDC = os.environ.get("LUPPYA_GDC_DIR", os.path.join(ROOT, "work", "final472", "scripts"))
 FONT = os.path.join(ROOT, "work", "zh_fonts")
 
 

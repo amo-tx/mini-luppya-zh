@@ -11,7 +11,17 @@
 
 用法：python scripts/build_sort_apk.py
 """
-import os, sys, glob, zipfile, subprocess, tempfile
+import os, sys, glob, zipfile, subprocess, tempfile, re
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sparsepck import patch as patch_sparse, apk_to_sparse_path
+
+# sort 小游戏专用贴图（相对 res://assets 的路径，无扩展名）
+SORT_EXTRA_ASSETS = [
+    "sprites/look_bonk", "sprites/look_bowl", "sprites/look_burger",
+    "sprites/look_cabbage", "sprites/look_persimmon", "sprites/look_spin",
+    "sprites/look_toast",
+]
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SDK = os.environ.get("ANDROID_BUILD_TOOLS", r"C:\Users\Admin\android-sdk\build-tools\34.0.0")
@@ -20,11 +30,13 @@ ZIPALIGN = os.path.join(SDK, "zipalign.exe")
 KEYSTORE = os.path.join(ROOT, "official", "zh.keystore")
 KS_ALIAS, KS_PASS = "zh", "zh123456"
 
-SRC = os.path.join(ROOT, "work", "itch_current_1005.apk")  # versionCode 已对齐 1005
-GDC = os.path.join(ROOT, "work", "zh_gdc")
+SRC = os.environ.get("LUPPYA_SRC", os.path.join(ROOT, "work", "itch_base_2000.apk"))  # versionCode 已对齐 1005
+# 默认用 Godot 4.7.2 原生导出的二进制令牌（与官网引擎 ed1daf0bf 完全匹配）；
+# GDRE 编译产物（work/zh_gdc）字节码版本回退到 4.5，会被 4.7.2 引擎拒绝加载。
+GDC = os.environ.get("LUPPYA_GDC_DIR", os.path.join(ROOT, "work", "exp472", "scripts"))
 WEBEXT = os.path.join(ROOT, "work", "live_web_extract")
 FONT_SRC = os.path.join(ROOT, "dist", "MiniLuppyaZH-1.5-noupdate.apk")
-OUT = os.path.join(ROOT, "dist", "MiniLuppyaZH-1.5-sort.apk")
+OUT = os.path.join(ROOT, "dist", os.environ.get("LUPPYA_APK_NAME", "MiniLuppyaZH-1.5-sort.apk"))
 
 # 官网新版新增脚本（基线没有，需新建 remap）
 NEW_REMAPS = ["sort_proto", "rank_bar", "patch_live"]
@@ -52,6 +64,17 @@ def build_repl():
                 ".godot/imported/sort_blur.jpg-fcba52806e57bfcbc2aa9d723e02b092.ctex"]:
         p = os.path.join(WEBEXT, rel)
         repl["assets/" + rel] = p
+    # sort 小游戏依赖的贴图（官网 Android 包没有，只在网页整包里）
+    for rel in SORT_EXTRA_ASSETS:
+        imp = os.path.join(WEBEXT, "assets", rel + ".png.import")
+        if not os.path.exists(imp):
+            continue
+        repl["assets/assets/" + rel + ".png.import"] = imp
+        text = open(imp, encoding="utf-8").read()
+        for dest in re.findall(r'res://(\.godot/imported/[^"]+\.ctex)', text):
+            ctex = os.path.join(WEBEXT, dest)
+            if os.path.exists(ctex):
+                repl["assets/" + dest] = ctex
     # ZCOOL 字体 + fontdata（从已验证汉化包提取）
     z = zipfile.ZipFile(FONT_SRC)
     for n in z.namelist():
@@ -75,11 +98,27 @@ def main():
     tmp_u = os.path.join(tempfile.gettempdir(), "zhsort_unsigned.apk")
     tmp_a = os.path.join(tempfile.gettempdir(), "zhsort_aligned.apk")
 
+    # 先算好修补后的 sparsepck 清单：引擎按清单里的大小读取数据，
+    # 不更新清单会导致读到的脚本被截断（tokenizer 解压/长度错误 → 启动崩溃）
+    with zipfile.ZipFile(SRC) as _z:
+        sparse_src = _z.read("assets/assets.sparsepck")
+    updates = {}
+    for n, p in repl.items():
+        with open(p, "rb") as f:
+            updates[apk_to_sparse_path(n)] = f.read()
+    new_sparse, added = patch_sparse(sparse_src, updates)
+    print("sparsepck 更新 %d 条（新增 %d 条）" % (len(updates), added))
+
     with zipfile.ZipFile(SRC) as zin, zipfile.ZipFile(tmp_u, "w", zipfile.ZIP_DEFLATED) as zout:
         injected = set()
         for it in zin.infolist():
             n = it.filename
             if n.upper().startswith("META-INF/") and n.upper().endswith((".SF", ".RSA", ".DSA", ".EC")):
+                continue
+            if n == "assets/assets.sparsepck":
+                zi = zipfile.ZipInfo(n, date_time=it.date_time)
+                zi.compress_type = zipfile.ZIP_DEFLATED
+                zout.writestr(zi, new_sparse)
                 continue
             if n in repl:
                 data = open(repl[n], "rb").read()
