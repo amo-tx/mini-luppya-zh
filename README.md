@@ -113,6 +113,8 @@ python scripts/fetch_official.py        # 2. 拉取官方 APK / 网页包
 
 汉化改动涉及 4 个脚本（`lang.gd`、`launch_look.gd`、`main.gd`、`lang_text_zh.gd`）+ 1 个字体（ZCOOL 快乐体）+ 3 张重制精灵图（`sprites/friend_bomber|friend_hamster|friend_scarecrow.png`），重放成本很低。
 
+`main.gd` 里另有本汉化版新增的 UI：设置面板的「新手教程」「排行装饰」两份说明文档（`DOC_LINES`）、「汉化项目 · 检查更新」按钮（`REPO_URL` → 本仓库）、以及制作人员里的「简体中文汉化 / amotx」。
+
 ## 版本历史
 
 | 版本 | 官方基线 | 说明 |
